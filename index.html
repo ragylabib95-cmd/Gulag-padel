@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="gp-build" content="20261130213652">
+<meta name="gp-build" content="20261130215129">
 <meta name="description" content="Gulag Padel: tiered-court padel nights in Melbourne. Live courts, seeding and history.">
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -894,6 +894,14 @@ function t2Streak(N, p){ // wins in a row on Tier 2 since arriving there, counti
   for(const g of L){ if(g.courts===2 && g.court===1 && g.winner!=null && g.pairs[g.winner].includes(p)) k++; else break; }
   return k;
 }
+// Sit-off slam: with exactly 1 sub waiting, the two gulag losers play best of 3 points and the loser sits off.
+function offSlamState(N){
+  const C=N.courts, n=C.length; if(n<2 || N.bench.length!==1) return null; const g=C[n-1]; if(!g.pairs || g.winner==null) return null;
+  const pair=g.pairs[1-g.winner];
+  if(!N.offSlam || N.offSlam.round!==N.round || N.offSlam.pair.join('|')!==pair.join('|')) N.offSlam={round:N.round, pair:pair.slice(), score:[null,null]};
+  const sc=N.offSlam.score, w = sc[0]===2&&sc[1]!==2 ? 0 : sc[1]===2&&sc[0]!==2 ? 1 : null;
+  return {pair, score:sc, winner:w, sub:N.bench[0]};
+}
 function promoState(N){
   if(!oneUpOn(N)) return null; const C=N.courts;
   if(!C[0].pairs||!C[1].pairs||C[0].winner==null||C[1].winner==null) return null;
@@ -979,13 +987,14 @@ function advance(night){
     let inc;
     if(swaps===2 && sl && sl.winner!=null){ inc=[night.bench[0], sl.pair[sl.winner]]; night.bench=night.bench.filter(p=>!inc.includes(p)); } // slam loser keeps their place at the front
     else inc=night.bench.splice(0, swaps);
-    const off = g.b.splice(0, swaps, ...inc);
+    const os=swaps===1?offSlamState({...night, bench:[...inc]}):null, at=os&&os.winner!=null?Math.max(0,g.b.indexOf(os.pair[1-os.winner])):0; // sit-off slam loser goes off
+    const off = g.b.splice(at, swaps, ...inc);
     if(off.every(Boolean)){ night.bench.push(...off); if(off.length===2) night.offPairs=[...(night.offPairs||[]), off].slice(-6); }
     else { const w=g.wait.filter(x=>x.key==='b'); out={court:w[0].court, res:w[0].res, k:Array.from({length:swaps},(_,j)=>j)};
       g.wait=g.wait.filter(x=>!(x.key==='b' && x.gi<swaps)); if(!g.wait.length) delete g.wait; }
     g.bLab = swaps===2 ? 'Subbed on' : 'Sub + gulag loser';
   }
-  night.slam=null; night.leaveUndo=[];
+  night.slam=null; night.offSlam=null; night.leaveUndo=[];
   let crown=false;
   if(n>1 && kotcOn(night, night.round+1)){ if(next[0].wait) crown=true; else crownCourt(next[0], night.log); }
   night.courts = next; night.round++;
@@ -1741,8 +1750,8 @@ function saveRound(redo){
 function liveView(ro){
   if(viewRound!==null && !night.log.some(g=>g.round===viewRound)) { viewRound=null; rDraft=null; }
   if(viewRound!==null) return roundTabs()+pastRoundView()+`<h2>Tonight’s ranking</h2>${tonightGames().length?rankTable(tonight(),{left:night.left}):''}`;
-  const sl=slamState(night), C=night.courts, n=C.length, undrawn=C.some(c=>!c.pairs&&!c.wait), courtsDone=n && C.every(c=>c.winner!=null), ps=promoState(night), done=courtsDone && (!sl || sl.winner!=null) && (!ps || !ps.up || ps.winner!=null),
-    K=night.carry, playing=C.filter(c=>c.pairs&&c.winner==null).length, canNext=n>1 && !K && !undrawn && C.some(c=>c.winner!=null) && (!sl || sl.winner!=null) && !oneUpOn(night), early=canNext && !courtsDone, nextOk=!K && (done||canNext);
+  const sl=slamState(night), C=night.courts, n=C.length, undrawn=C.some(c=>!c.pairs&&!c.wait), courtsDone=n && C.every(c=>c.winner!=null), ps=promoState(night), os=offSlamState(night), done=courtsDone && (!sl || sl.winner!=null) && (!ps || !ps.up || ps.winner!=null) && (!os || os.winner!=null),
+    K=night.carry, playing=C.filter(c=>c.pairs&&c.winner==null).length, canNext=n>1 && !K && !undrawn && C.some(c=>c.winner!=null) && (!sl || sl.winner!=null) && (!os || os.winner!=null) && !oneUpOn(night), early=canNext && !courtsDone, nextOk=!K && (done||canNext);
   const active=[...C.flatMap(c=>[...c.a,...c.b]), ...night.bench];
   const top = ro ? '<span class="state playing live-pill">Live</span>' : !n ? '<span class="muted">No court running</span>' : undrawn ? '<button class="btn primary" id="draw">Flip for partners</button>' : done ? '<span class="muted">All scores in. Next round is below.</span>' : courtsDone ? '<span class="muted">Finish the point slam</span>' : C.some(c=>c.wait) ? '<span class="muted">Some courts waiting</span>' : '<span class="muted">Enter each court’s score</span>';
   const canUndo = !ro && (night.undo||[]).length;
@@ -1776,6 +1785,7 @@ function liveView(ro){
   <div class="bench"><b>${n===1?'Sitting out':'Gulag subs'}</b><div class="bench-body">${night.bench.length?`<ol class="bench-list">${night.bench.map((p,i)=>`<li${n>1&&i<(sl?1:2)?' class="next"':''}>${pb(p,ro)}${n>1&&i<(sl?1:2)?'<span class="mv mv-on">Next on</span>':''}</li>`).join('')}</ol>${!ro&&night.bench.length>1?'<p class="bench-foot">Wrong order? Press and hold your name to swap with another player</p>':''}${sl?`<span class="muted">${esc(sl.first)} comes on next, with the point slam winner</span>`:n===1?'<span class="muted">One court: teams are reshuffled every game and everyone takes turns sitting out</span>':''}`:`<span class="muted">${n===1?'Teams are reshuffled every game.':'No subs waiting. Gulag losers stay on.'}</span>`}</div>${!ro&&!K&&night.bench.length>=4&&!(night.planned&&n<night.planned)?'<button class="btn sm" id="addcourt">Open a court from the subs</button>':''}</div>
   ${!ro&&n>1&&!K?(closingCourt?`<div class="confirm close-court"><p><b>Which court is closing?</b> Its 4 players go to the back of the subs queue and the courts below move up a tier. A finished score there still counts; a game still being played there is dropped.</p><div class="row">${C.map((c,j)=>`<button class="btn sm" data-closec="${j}">${courtName(j,n)}${c.winner!=null?' (finished)':c.score&&(c.score[0]!=null||c.score[1]!=null)?' (playing)':''}</button>`).join('')}<button class="btn sm" id="close-no">Cancel</button></div></div>`:`<div class="row close-row"><button class="btn sm" id="close-court">Close a court</button><span class="muted">Booking ending early or people gone home</span></div>`):''}
   ${sl?`<div class="slam"><div class="slam-head"><b>Point slam</b><span class="muted">${esc(sl.pair[0])} and ${esc(sl.pair[1])} just lost in the gulag. Best of 3 points: the winner takes the second sub spot next round.</span></div>${sl.pair.map((p,t)=>`<div class="slam-row${sl.winner===t?' won':''}"><span class="slam-name">${pb(p,ro)}${sl.winner===t?' <span class="mv mv-on">On next</span>':''}</span>${ro?`<span class="g-score big">${sl.score[t]??'–'}</span>`:`<div class="sc" role="group" aria-label="Points won by ${esc(p)}">${[0,1,2].map(v=>`<button class="sv sm${sl.score[t]===v?' on':''}" data-slam="${t}:${v}" aria-pressed="${sl.score[t]===v}">${v}</button>`).join('')}</div>`}</div>`).join('')}</div>`:''}
+  ${os?`<div class="slam"><div class="slam-head"><b>Sit-off slam</b><span class="muted">${esc(os.pair[0])} and ${esc(os.pair[1])} just lost in the gulag and only ${esc(os.sub)} is waiting. Best of 3 points: the loser sits off.</span></div>${os.pair.map((p,t)=>`<div class="slam-row${os.winner===t?' won':''}"><span class="slam-name">${pb(p,ro)}${os.winner===t?' <span class="mv mv-on">Stays on</span>':os.winner===1-t?' <span class="mv mv-off">Sits off</span>':''}</span>${ro?`<span class="g-score big">${os.score[t]??'–'}</span>`:`<div class="sc" role="group" aria-label="Points won by ${esc(p)}">${[0,1,2].map(v=>`<button class="sv sm${os.score[t]===v?' on':''}" data-offsc="${t}:${v}" aria-pressed="${os.score[t]===v}">${v}</button>`).join('')}</div>`}</div>`).join('')}</div>`:''}
   ${ps&&ps.up?`<div class="slam promo"><div class="slam-head"><b>Promotion slam</b><span class="muted">${esc(ps.up)} has won 2 in a row on Tier 2 and goes up. ${esc(ps.pair[0])} and ${esc(ps.pair[1])} lost on Tier 1: best of 3 points, the loser drops to Tier 2.</span></div>${ps.pair.map((p,t)=>`<div class="slam-row${ps.winner===t?' won':''}"><span class="slam-name">${pb(p,ro)}${ps.winner===t?' <span class="mv mv-on">Stays up</span>':ps.winner===1-t?' <span class="mv mv-down">Drops</span>':''}</span>${ro?`<span class="g-score big">${ps.score[t]??'–'}</span>`:`<div class="sc" role="group" aria-label="Points won by ${esc(p)}">${[0,1,2].map(v=>`<button class="sv sm${ps.score[t]===v?' on':''}" data-dropsc="${t}:${v}" aria-pressed="${ps.score[t]===v}">${v}</button>`).join('')}</div>`}</div>`).join('')}</div>`:''}
   ${!ro&&nextOk?`<div class="next-block" id="next-block">${confirming==='next'?check:`<button class="btn primary wide" id="next">Next round${early?` <small>(${playing} still playing)</small>`:''}</button>${early?`<p class="muted next-note">Courts that finished move on now. ${playing===1?'The game still going stays':'The games still going stay'} on screen to score.</p>`:''}`}</div>`
     :!ro&&K&&courtsDone?`<p class="muted next-note">Next round opens once round ${K.round}’s last ${K.courts.length===1?'score is':'scores are'} confirmed above.</p>`:''}
@@ -2134,6 +2144,8 @@ $('#main').addEventListener('click', async e=>{
   else if(d.annrmyes!=null){ const id=d.annrmyes, a=allAnns().find(x=>x.id===id); settings.announcements=(settings.announcements||[]).filter(x=>x.id!==id); if(id===BUILTIN_ANN.id) settings.annRemoved=[...(settings.annRemoved||[]), id]; saveSettings(); logChange(`Deleted the roster for ${a?annWhen(a):id}`); confirming=null; render(); }
   else if(t.id==='ann-fill'){ const a=lastAnn(); if(a){ const names=(a.players||[]).map(p=>resolveName(p)||p); night.setup.names=names.slice(); night.setup.courts=Math.max(1,Math.min(MAXC,a.courts||night.setup.courts)); night.setup.subs=Math.max(0,Math.min(MAXS,names.length-night.setup.courts*4)); if(a.venue) night.setup.venue=a.venue; names.forEach(n=>{ if(!roster.includes(n)){ roster.push(n); } }); saveRoster(); saveNight(); render(); } }
   else if(t.id==='oneup-toggle'){ night.oneUp = night.oneUp!==true; logChange(`One up, one down ${night.oneUp?'on':'off'} from round ${night.round}`); saveNight(); render(); }
+  else if(d.offsc){ const [tmi,v]=d.offsc.split(':').map(Number), st=offSlamState(night); if(st){ const sc=night.offSlam.score, bw=st.winner; sc[tmi]=sc[tmi]===v?null:v; if(v===2&&sc[1-tmi]===2) sc[1-tmi]=null; saveNight(); render();
+    const now=offSlamState(night); if(now && now.winner!=null && now.winner!==bw) logScore(`Round ${night.round}, sit-off slam: ${now.pair[now.winner]} beat ${now.pair[1-now.winner]}; ${now.pair[1-now.winner]} sits off`); } }
   else if(d.dropsc){ const [tmi,v]=d.dropsc.split(':').map(Number), st=promoState(night); if(st&&st.up){ const sc=night.drop.score, bw=st.winner; sc[tmi]=sc[tmi]===v?null:v; if(v===2&&sc[1-tmi]===2) sc[1-tmi]=null; saveNight(); render();
     const now=promoState(night); if(now && now.winner!=null && now.winner!==bw) logScore(`Round ${night.round}, promotion slam: ${now.pair[now.winner]} beat ${now.pair[1-now.winner]}; ${now.pair[1-now.winner]} drops, ${now.up} goes up`); } }
   else if(t.id==='kotc-toggle'){ const on = night.kotc!==true;
