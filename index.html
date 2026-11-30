@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="gp-build" content="20261130220154">
+<meta name="gp-build" content="20261130224113">
 <meta name="description" content="Gulag Padel: tiered-court padel nights in Melbourne. Live courts, seeding and history.">
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -50,7 +50,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px
 #bgvid{position:relative}
 .debt-ov{display:none;position:absolute;inset:0;color:#fff;text-align:center;pointer-events:none;
   background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 48%,rgba(0,0,0,.72) 86%)}
-#bgvid.tall .debt-ov{display:block}
+#bgvid.tall .debt-ov:not([hidden]){display:block}
 .debt-ov p{margin:0}
 .d-kick{position:absolute;top:5%;left:0;right:0;font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.28em;font-size:clamp(11px,3.2vw,15px);opacity:.85}
 .d-low{position:absolute;left:6%;right:6%;bottom:5%}
@@ -649,7 +649,7 @@ body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
   </header>
 </div></div>
 <div class="wrap">
-  <div id="bgvid" aria-hidden="true"><span class="vid-play" aria-hidden="true"></span><video data-for="seed" muted loop playsinline preload="metadata" poster="media/gulag-smash.jpg" disablepictureinpicture><source src="media/gulag-smash.mp4" type="video/mp4"></video><video data-for="ann" muted loop playsinline preload="metadata" poster="media/debt-collector.jpg" disablepictureinpicture><source src="media/debt-collector.mp4" type="video/mp4"></video><div class="debt-ov"><p class="d-kick">Introducing our very own</p><div class="d-low"><p class="d-brand">Gulag Padel</p><p class="d-title">Debt Collector</p><p class="d-sub">You know what you owe.</p><p class="d-warn">Beem it.</p></div></div></div>
+  <div id="bgvid" aria-hidden="true"><span class="vid-play" aria-hidden="true"></span><video data-for="seed" muted loop playsinline preload="metadata" poster="media/gulag-smash.jpg" disablepictureinpicture><source src="media/gulag-smash.mp4" type="video/mp4"></video><!-- this week: the new-mode explainer. Debt collector: poster media/debt-collector.jpg, src media/debt-collector.mp4, and remove the hidden attribute on .debt-ov --><video data-for="ann" muted loop playsinline preload="metadata" poster="media/new-mode.jpg" disablepictureinpicture><source src="media/new-mode.mp4" type="video/mp4"></video><div class="debt-ov" hidden><p class="d-kick">Introducing our very own</p><div class="d-low"><p class="d-brand">Gulag Padel</p><p class="d-title">Debt Collector</p><p class="d-sub">You know what you owe.</p><p class="d-warn">Beem it.</p></div></div></div>
   <nav role="tablist">
     <button role="tab" data-tab="ann" aria-selected="false" hidden>Announcement</button>
     <button role="tab" data-tab="seed" aria-selected="true">Seeding</button>
