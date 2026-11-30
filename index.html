@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="gp-build" content="20261130215129">
+<meta name="gp-build" content="20261130215954">
 <meta name="description" content="Gulag Padel: tiered-court padel nights in Melbourne. Live courts, seeding and history.">
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1382,7 +1382,7 @@ function sheetView(){
 
 /* ---------- rendering ---------- */
 let seedTop={};
-function refreshSeeds(){ seedTop={}; seeding().filter(r=>r.seed>0).slice(0,S('seedBadges')).forEach((r,i)=> seedTop[r.name]=i+1); }
+function refreshSeeds(){ seedTop={}; } // overall seed numbers no longer show next to names; only tonight's live top does
 let liveTop={};
 function refreshLive(){ liveTop={}; if(tab!=='night' || night.phase!=='live' || !tonightGames().length) return; tonight().filter(r=>r.g>0).slice(0,S('liveBadges')).forEach((r,i)=> liveTop[r.name]=i+1); }
 const nm = p => esc(p)+(liveTop[p]?`<span class="liveno" title="Tonight’s live rank">(${liveTop[p]})</span>`:'')+(seedTop[p]?`<span class="seedno" title="Overall seed">(${seedTop[p]})</span>`:'');
@@ -1611,7 +1611,7 @@ function lmView(){
     ${M.games.map(mgame).join('')}<div class="row"><button class="btn" id="m-add">Add game</button><button class="btn primary" id="m-save">Save night</button><button class="btn" id="m-clear">Clear</button></div>${note('manual')}`;
   // 8. seeding settings
   const num=(k,label,min,max)=>`<label>${label}<input data-rule="${k}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${S(k)}"></label>`;
-  const rules = `<p class="muted">Changes apply to every saved night straight away.</p><div class="lm-grid">${num('win','Points for a win',0,50)}${num('tier','Bonus per tier above the gulag',0,20)}${num('upset','Top upset bonus',0,30)}${num('carry','Top carry bonus',0,30)}${num('gulagLoss','Points lost for a gulag loss',0,20)}${num('fullWeeks','Weeks that count in full',1,52)}${num('halfWeeks','Weeks that count half (total)',1,104)}${num('seedBadges','Seed (x) badges for top',0,20)}${num('liveBadges','Tonight’s live (x) for top',0,20)}</div>
+  const rules = `<p class="muted">Changes apply to every saved night straight away.</p><div class="lm-grid">${num('win','Points for a win',0,50)}${num('tier','Bonus per tier above the gulag',0,20)}${num('upset','Top upset bonus',0,30)}${num('carry','Top carry bonus',0,30)}${num('gulagLoss','Points lost for a gulag loss',0,20)}${num('fullWeeks','Weeks that count in full',1,52)}${num('halfWeeks','Weeks that count half (total)',1,104)}${num('liveBadges','Tonight’s live (x) for top',0,20)}</div>
     <div class="row"><button class="btn primary" id="rules-save">Save settings</button><button class="btn" id="rules-reset">Back to defaults</button></div>${note('rules')}`;
   // 9. seasons
   const cs=currentSeason(), past=pastSeasons();
@@ -1776,7 +1776,7 @@ function liveView(ro){
     const la=lastAnn(), PV=la?pollVotes(la):[], pollTxt=PV.length?` · Poll: ${PV.filter(v=>v.vote==='yes').length} yes, ${PV.filter(v=>v.vote==='no').length} no`:'';
     return `<div class="kotc-row"><span class="kotc-lab">${crownSvg()}King of the court <span class="muted">Tier 1: ${state}</span></span>${ro?'':`<button class="kswitch${nowOn?' on':''}" id="kotc-toggle" role="switch" aria-checked="${nowOn}" aria-label="King of the court"><span></span></button>`}</div>`; })():''}
   ${confirming==='next'?'':check}${canUndo&&confirming!=='undo'&&confirming!=='next'?`<div class="undo-row"><button class="btn sm" id="undo">Undo last round</button></div>`:''}
-  <p class="muted tap-hint">${!ro?'Tap a player’s name if they leave early. Press and hold a name, then drag it onto another player or a sub to swap them. ':''}${Object.keys(liveTop).length?`<span class="liveno">(1)</span> is tonight’s live top ${S('liveBadges')}`:''}${Object.keys(liveTop).length&&Object.keys(seedTop).length?', ':''}${Object.keys(seedTop).length?'<span class="seedno">(1)</span> is the overall seed':''}${Object.keys(liveTop).length||Object.keys(seedTop).length?'.':''}</p>
+  <p class="muted tap-hint">${!ro?'Tap a player’s name if they leave early. Press and hold a name, then drag it onto another player or a sub to swap them. ':''}${Object.keys(liveTop).length?`<span class="liveno">(1)</span> is tonight’s live ranking (top ${S('liveBadges')})`:''}${Object.keys(liveTop).length&&Object.keys(seedTop).length?', ':''}${Object.keys(seedTop).length?'<span class="seedno">(1)</span> is the overall seed':''}${Object.keys(liveTop).length||Object.keys(seedTop).length?'.':''}</p>
   ${carryView(ro)}
   ${n?C.map((c,i)=>courtView(c,i,n,ro)).join(''):`<div class="banner warn">Not enough players for a court. Add subs below${night.bench.length>=4?' or open a court from the subs':''}.</div>`}
   ${!ro && !K && night.planned && n<night.planned ? (night.bench.length>=4
