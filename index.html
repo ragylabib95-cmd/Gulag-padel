@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="gp-build" content="20261130215954">
+<meta name="gp-build" content="20261130220154">
 <meta name="description" content="Gulag Padel: tiered-court padel nights in Melbourne. Live courts, seeding and history.">
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -884,7 +884,7 @@ function undoRound(){
 /* King of the court (trial): from round 3 by default, or whenever a ref switches it on, the pair that wins Tier 1
    stays together as the kings until they lose. Challengers are the Tier 2 winners, as the pair that won. */
 const kotcOn = (N, round) => N.kotc===true && round>=2 && !oneUpOn(N); // off unless switched on (from round 2)
-/* "One up, one down" mode (2-court nights only): Tier 2 players only go up after winning 2 in a row on Tier 2.
+/* "1 player promotion" mode (2-court nights only): Tier 2 players only go up after winning 2 in a row on Tier 2.
    When that happens, the pair who lost on Tier 1 that same round play a point slam (best of 3 points) and the
    slam loser drops to Tier 2. Otherwise both courts keep their four players. */
 const oneUpOn = N => N.oneUp===true && N.courts.length===2;
@@ -1770,7 +1770,7 @@ function liveView(ro){
       : `<div class="leave-undo"><span><b>${esc(u.p)}</b> marked as left early.</span><button class="btn sm primary" id="leave-undo">Undo</button></div>`; })():''}
   ${n===2&&(!ro||night.oneUp)?(()=>{ const on=night.oneUp===true;
     const runs=on&&C[1]?[...C[1].a,...C[1].b].filter(Boolean).map(p=>{ let k=0; for(const g of night.log.filter(g=>g.pairs&&g.pairs.some(pr=>pr.includes(p))).sort((a,b)=>b.round-a.round)){ if(g.courts===2&&g.court===1&&g.winner!=null&&g.pairs[g.winner].includes(p)) k++; else break; } return [p,k]; }).filter(x=>x[1]>=1):[];
-    return `<div class="kotc-row oneup-row"><span class="kotc-lab">⇅ One up, one down <span class="muted">${on?(runs.length?`${runs.map(([p])=>esc(p)).join(', ')} on 1 win: win this game to go up`:'Win 2 in a row on Tier 2 to go up'):'Off'}</span></span>${ro?'':`<button class="kswitch${on?' on':''}" id="oneup-toggle" role="switch" aria-checked="${on}" aria-label="One up, one down"><span></span></button>`}</div>`; })():''}
+    return `<div class="kotc-row oneup-row"><span class="kotc-lab">⇅ 1 player promotion <span class="muted">${on?(runs.length?`${runs.map(([p])=>esc(p)).join(', ')} on 1 win: win this game to go up`:'Win 2 in a row on Tier 2 to go up'):'Off'}</span></span>${ro?'':`<button class="kswitch${on?' on':''}" id="oneup-toggle" role="switch" aria-checked="${on}" aria-label="1 player promotion"><span></span></button>`}</div>`; })():''}
   ${n>1&&night.round>=2&&!oneUpOn(night)?(()=>{ const nowOn = night.kotc===true;
     const state = nowOn&&C[0]&&C[0].kotc ? 'On' : nowOn&&C[0]&&!C[0].wait&&night.log.length&&kingsDone(C[0],night.log) ? 'On · kings split after 2 together' : nowOn ? 'On from next round' : 'Off';
     const la=lastAnn(), PV=la?pollVotes(la):[], pollTxt=PV.length?` · Poll: ${PV.filter(v=>v.vote==='yes').length} yes, ${PV.filter(v=>v.vote==='no').length} no`:'';
@@ -2143,7 +2143,7 @@ $('#main').addEventListener('click', async e=>{
   else if(d.anndel!=null){ confirming='annrm:'+d.anndel; render(); }
   else if(d.annrmyes!=null){ const id=d.annrmyes, a=allAnns().find(x=>x.id===id); settings.announcements=(settings.announcements||[]).filter(x=>x.id!==id); if(id===BUILTIN_ANN.id) settings.annRemoved=[...(settings.annRemoved||[]), id]; saveSettings(); logChange(`Deleted the roster for ${a?annWhen(a):id}`); confirming=null; render(); }
   else if(t.id==='ann-fill'){ const a=lastAnn(); if(a){ const names=(a.players||[]).map(p=>resolveName(p)||p); night.setup.names=names.slice(); night.setup.courts=Math.max(1,Math.min(MAXC,a.courts||night.setup.courts)); night.setup.subs=Math.max(0,Math.min(MAXS,names.length-night.setup.courts*4)); if(a.venue) night.setup.venue=a.venue; names.forEach(n=>{ if(!roster.includes(n)){ roster.push(n); } }); saveRoster(); saveNight(); render(); } }
-  else if(t.id==='oneup-toggle'){ night.oneUp = night.oneUp!==true; logChange(`One up, one down ${night.oneUp?'on':'off'} from round ${night.round}`); saveNight(); render(); }
+  else if(t.id==='oneup-toggle'){ night.oneUp = night.oneUp!==true; logChange(`1 player promotion ${night.oneUp?'on':'off'} from round ${night.round}`); saveNight(); render(); }
   else if(d.offsc){ const [tmi,v]=d.offsc.split(':').map(Number), st=offSlamState(night); if(st){ const sc=night.offSlam.score, bw=st.winner; sc[tmi]=sc[tmi]===v?null:v; if(v===2&&sc[1-tmi]===2) sc[1-tmi]=null; saveNight(); render();
     const now=offSlamState(night); if(now && now.winner!=null && now.winner!==bw) logScore(`Round ${night.round}, sit-off slam: ${now.pair[now.winner]} beat ${now.pair[1-now.winner]}; ${now.pair[1-now.winner]} sits off`); } }
   else if(d.dropsc){ const [tmi,v]=d.dropsc.split(':').map(Number), st=promoState(night); if(st&&st.up){ const sc=night.drop.score, bw=st.winner; sc[tmi]=sc[tmi]===v?null:v; if(v===2&&sc[1-tmi]===2) sc[1-tmi]=null; saveNight(); render();
