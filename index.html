@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="gp-build" content="20261201072055">
+<meta name="gp-build" content="20261201203741">
 <meta name="description" content="Gulag Padel: tiered-court padel nights in Melbourne. Live courts, seeding and history.">
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -519,6 +519,9 @@ summary{cursor:pointer;font-weight:600}
 .close-row .muted{font-size:13px}
 .close-court{margin:0 0 14px}
 .state.flip1{border:0;cursor:pointer;font:inherit;background:var(--ball);color:var(--ball-fg);font-weight:800}
+.addgame{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.addgame .mgame{width:100%}
+.addgame select{min-width:0;flex:1}
 .arrive-box{border:1px dashed var(--line);border-radius:12px;padding:12px;margin:14px 0;display:flex;flex-direction:column;gap:8px}
 .arrive-box h3{margin:0;font-family:var(--display);font-weight:800;font-size:18px;text-transform:uppercase}
 .arrive-box p{margin:0}
@@ -1609,7 +1612,7 @@ function lmView(){
   // 5. nights
   const hs=history().nights.slice().reverse();
   const nightsBody = hs.length ? hs.map(({nt})=>{ const editing=editNight===nt.date;
-    return `<div class="lm-night${editing?' editing':''}"><div class="lm-row"><span class="lm-name">${esc(nightLabel(nt))}<span class="muted"> · ${nt.players.length} players · ${nt.rounds} rounds${nt.manual?' · added by hand':''}</span></span>${editing?'':`<button class="btn sm" data-hedit="${esc(nt.date)}">Edit or delete</button>`}</div>${editing?editTools(nt.date,true)+gameLog(nt,true):''}</div>`; }).join('') : '<p class="muted">No saved nights yet.</p>';
+    return `<div class="lm-night${editing?' editing':''}"><div class="lm-row"><span class="lm-name">${esc(nightLabel(nt))}<span class="muted"> · ${nt.players.length} players · ${nt.rounds} rounds${nt.manual?' · added by hand':''}</span></span>${editing?'':`<button class="btn sm" data-hedit="${esc(nt.date)}">Edit or delete</button>`}</div>${editing?editTools(nt.date,true)+gameLog(nt,true)+addGameForm(nt):''}</div>`; }).join('') : '<p class="muted">No saved nights yet.</p>';
   // 6. add a past night
   const M=manual||(manual=blankManual());
   const courtSel=(gi,v)=>`<select data-mcourt="${gi}" aria-label="Court">${Array.from({length:M.courts},(_,i)=>`<option value="${i}"${i===v?' selected':''}>${courtName(i,M.courts)}</option>`).join('')}</select>`;
@@ -2016,7 +2019,29 @@ function editTools(key, editing){
   if(lockPrompt===key) return `<form class="edit-bar" id="pwform"><label for="pw">Password to edit</label><div class="row"><input id="pw" type="password" autocomplete="off"><button class="btn primary sm" type="submit">Unlock</button><button class="btn sm" type="button" id="pwcancel">Cancel</button></div>${pwErr?`<p class="err-text">${esc(pwErr)}</p>`:''}</form>`;
   return `<div class="edit-bar"><button class="btn sm" data-hedit="${esc(key)}">${isNight?'Edit night':'Edit scores'}</button></div>`;
 }
+// LM: add a game that was missed on a saved night (tier, the four players and the score)
+let addG=null;
+function addGameForm(nt){
+  const N=Math.max(1, ...(draft||[]).map(g=>g.courts||1), nt.courts||1), lastR=Math.max(1, ...(draft||[]).map(g=>g.round||1));
+  const A=addG||(addG={round:lastR, court:N-1, p:['','','',''], score:[null,null], err:''});
+  const ppl=[...new Set([...(nt.players||[]), ...(draft||[]).flatMap(g=>(g.pairs||[]).flat()), ...roster])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+  const sel=k=>`<select data-ag="${k}" aria-label="Player"><option value="">Player…</option>${ppl.map(p=>`<option${A.p[k]===p?' selected':''}>${esc(p)}</option>`).join('')}</select>`;
+  const w=A.score[0]===3&&A.score[1]!==3?0:A.score[1]===3&&A.score[0]!==3?1:null;
+  return `<div class="addgame"><b>Add a missed game</b>
+    <div class="mgame"><div class="mgame-top"><label>Tier<select data-agc aria-label="Tier">${Array.from({length:N},(_,i)=>`<option value="${i}"${i===A.court?' selected':''}>${courtName(i,N)}</option>`).join('')}</select></label><label>Round<input data-agr type="number" min="1" max="30" inputmode="numeric" value="${A.round}"></label></div>
+    ${[0,1].map(t=>`<div class="mteam${w===t?' won':''}"><div class="mpair">${sel(t*2)}${sel(t*2+1)}</div><div class="sc">${[0,1,2,3].map(v=>`<button class="sv sm${A.score[t]===v?' on':''}" data-agsc="${t}:${v}">${v}</button>`).join('')}</div></div>`).join('<div class="mvs">vs</div>')}</div>
+    ${A.err?`<p class="err-text">${esc(A.err)}</p>`:''}<button class="btn sm primary" id="ag-add">Add this game</button><span class="muted" style="font-size:13px"> Then press Save changes above.</span></div>`;
+}
+function addMissedGame(){
+  const A=addG; if(!A) return; const N=Math.max(1, ...(draft||[]).map(g=>g.courts||1));
+  const ps=A.p.map(x=>x.trim()); if(ps.some(x=>!x)){ A.err='Pick all four players.'; render(); return; }
+  if(new Set(ps).size<4){ A.err='Each player can only be picked once.'; render(); return; }
+  const w=A.score[0]===3&&A.score[1]!==3?0:A.score[1]===3&&A.score[0]!==3?1:null; if(w==null){ A.err='Give one team 3.'; render(); return; }
+  draft.push({round:A.round, court:A.court, courts:N, pairs:[[ps[0],ps[1]],[ps[2],ps[3]]], score:A.score.slice(), winner:w, added:true});
+  addG=null; setStatus(`Game added to round ${A.round}. Press Save changes to keep it.`); render();
+}
 function startEdit(key){
+  addG=null;
   const src = key==='tonight' ? night.log : (nights.find(n=>n.date===key)||{}).games;
   if(!src) return; editNight=key; lockPrompt=null; editErr=''; confirming=null; draft=JSON.parse(JSON.stringify(src)); render();
 }
@@ -2031,10 +2056,12 @@ async function saveEdit(){
   if(editNight==='tonight'){ night.log=draft; saveNight(); editNight=null; draft=null; setStatus('Scores updated'); render(); return; }
   const nt=nights.find(n=>n.date===editNight); if(!nt) return;
   draft.forEach((g,i)=>{ const o=(nt.games||[])[i]; if(o && g.pairs && JSON.stringify(o.score)!==JSON.stringify(g.score)) logScore(`Edited saved night, round ${g.round}, ${courtName(g.court,g.courts||1)}: ${fmtRes(o.pairs,o.score)} to ${fmtRes(g.pairs,g.score)}${o.winner!==g.winner?' (winner changed)':''}`, nt.date); });
-  const rec={...nt, games:draft}; delete rec._id;
+  draft.filter(g=>g.added).forEach(g=>{ logScore(`Added a missed game to the night, round ${g.round}, ${courtName(g.court,g.courts||1)}: ${fmtRes(g.pairs,g.score)}`, nt.date); delete g.added; });
+  const allP=[...new Set([...(nt.players||[]), ...draft.flatMap(g=>(g.pairs||[]).flat())])], rounds=Math.max(nt.rounds||0, ...draft.map(g=>g.round||0));
+  const rec={...nt, games:draft, players:allP, rounds}; delete rec._id;
   if(db && nt._id){ try{ await db.doc('nights/'+nt._id).set(rec); }catch(e){ editErr='Couldn’t save. Check your connection and try again.'; render(); return; } }
   else { Object.assign(nt, rec); lsSave(); }
-  Object.assign(nt, {games:draft}); logChange(`Edited scores for ${nightLabel(nt)}`); editNight=null; draft=null; setStatus('Scores updated'); render();
+  Object.assign(nt, {games:draft, players:allP, rounds}); logChange(`Edited scores for ${nightLabel(nt)}`); editNight=null; draft=null; setStatus('Scores updated'); render();
 }
 
 /* ---------- events ---------- */
@@ -2094,6 +2121,9 @@ $('#main').addEventListener('submit', async e=>{
 });
 $('#main').addEventListener('change', e=>{
   if(e.target.id==='poll-name'){ pollName=e.target.value||null; try{ if(pollName) localStorage.setItem('gp-poll-name',pollName); }catch(_){} pollMsg=''; render(); return; }
+  if(e.target.dataset.ag!=null && addG){ addG.p[+e.target.dataset.ag]=e.target.value; addG.err=''; return; }
+  if(e.target.dataset.agc!=null && addG){ addG.court=+e.target.value; return; }
+  if(e.target.dataset.agr!=null && addG){ addG.round=Math.max(1,Math.min(30,+e.target.value||1)); return; }
   if(e.target.id==='excuse-night'){ excuseNight=e.target.value; render(); return; }
   const T=e.target, D=T.dataset;
   if(T.id==='merge-a'||T.id==='merge-b'){ mergeSel[T.id==='merge-a'?0:1]=T.value; confirming=null; lmMsg.merge=null; return; }
@@ -2118,6 +2148,8 @@ $('#main').addEventListener('keydown', e=>{
 $('#main').addEventListener('click', async e=>{
   const t=e.target.closest('button'); if(!t) return; const d=t.dataset;
   if(d.hedit!=null){ if(unlocked) startEdit(d.hedit); }
+  else if(d.agsc && addG){ const [tm,v]=d.agsc.split(':').map(Number); addG.score[tm]=addG.score[tm]===v?null:v; if(v===3&&addG.score[1-tm]===3) addG.score[1-tm]=null; addG.err=''; render(); }
+  else if(t.id==='ag-add') addMissedGame();
   else if(t.id==='pwcancel' && lockPrompt==='round'){ lockPrompt=null; render(); }
   else if(t.id==='pwcancel'){ lockPrompt=null; render(); }
   else if(t.id==='hcancel'){ editNight=null; draft=null; confirming=null; editErr=''; render(); }
