@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="gp-build" content="20261207051540">
+<meta name="gp-build" content="20261212234519">
 <meta name="description" content="Gulag Padel: tiered-court padel nights in Melbourne. Live courts, seeding and history.">
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -411,6 +411,7 @@ tr.top td.rank{color:var(--ball);background:var(--fg);text-align:center;border-r
 .banner{background:var(--court-soft);border-left:4px solid var(--court);padding:10px 12px;border-radius:6px;margin-bottom:14px;font-size:14px}
 .banner.warn{background:var(--gulag-soft);border-left-color:var(--gulag)}
 .confirm{background:var(--gulag-soft);padding:12px;border-radius:8px;margin:10px 0}
+.lock-box .row{flex-wrap:nowrap}.lock-sel{flex:1;min-width:0;padding:9px 8px;font-size:16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:inherit}.lock-box .err{color:var(--gulag);font-weight:600;margin:6px 0 0}
 details{margin:10px 0}
 summary{cursor:pointer;font-weight:600}
 .night{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:4px 14px;margin-bottom:10px}
@@ -866,6 +867,7 @@ function nextRound(){
 // Close a court mid-night (booking ends early, or people left): its players go to the back of the subs queue.
 // A finished result on that court still counts; an unfinished game there is dropped. Courts below move up a tier.
 let closingCourt=false;
+let lockPick=false, lockDraft=['',''], lockErr='';
 function closeCourt(i){
   const C=night.courts, n=C.length; if(n<2 || night.carry || !C[i]) return;
   const c=C[i];
@@ -964,8 +966,16 @@ function rotateOneCourt(night){
   night.courts=[{a:pick[0], b:pick[1], aLab:'Team', bLab:'Team', free:true, pairs:on.length===4?pick:null, face:'rotate', score:null, winner:null}];
   night.bench=sitting; night.slam=null; night.leaveUndo=[]; night.carry=null; night.round++;
 }
+/* "Stick together": two players picked by the ref are always partners. Whenever both are on the same court
+   (and its game hasn't started), they're one team and the other two players are the other team. */
+const lockOn = N => Array.isArray(N.lock) && N.lock.length===2 && !!N.lock[0] && !!N.lock[1] && N.lock[0]!==N.lock[1];
+function applyLock(N){ if(!lockOn(N)) return; const [x,y]=N.lock;
+  N.courts.forEach(c=>{ if(c.wait || c.kotc || c.winner!=null || (c.score&&(c.score[0]!=null||c.score[1]!=null))) return;
+    const all=[...c.a,...c.b]; if(all.length!==4 || all.some(p=>!p) || !all.includes(x) || !all.includes(y)) return;
+    if(!((c.a.includes(x)&&c.a.includes(y)) || (c.b.includes(x)&&c.b.includes(y)))){ c.a=[x,y]; c.b=all.filter(p=>p!==x&&p!==y); c.aLab='Stuck together'; c.bLab='Teammates'; }
+    c.pairs=[[...c.a],[...c.b]]; c.face='locked'; }); }
 function advance(night){
-  if(night.courts.length===1 && [...night.courts[0].a,...night.courts[0].b].every(Boolean)) return rotateOneCourt(night);
+  if(night.courts.length===1 && [...night.courts[0].a,...night.courts[0].b].every(Boolean)){ rotateOneCourt(night); applyLock(night); return; }
   /* Courts still playing don't hold the night up: finished courts move on now, and a court whose players
      come from an unfinished game waits for that result (night.carry), then fills in when it's confirmed. */
   const C = night.courts, n=C.length, R=night.round, fin=c=>c.pairs && c.winner!=null, carry=[];
@@ -1012,6 +1022,7 @@ function advance(night){
   if(n>1 && kotcOn(night, night.round+1)){ if(next[0].wait) crown=true; else crownCourt(next[0], night.log); }
   night.courts = next; night.round++;
   night.carry = carry.length ? {round:R, n, courts:carry, out, crown} : null;
+  applyLock(night);
 }
 const waitLab = w => `${courtName(w.court, w.n)} ${w.res==='W'?'winners':'losers'}`;
 // A game still playing from the last round is confirmed: log it and put its players where they were waiting to go.
@@ -1026,6 +1037,7 @@ function resolveCarry(k){
   K.courts=K.courts.filter(x=>x!==g);
   if(K.crown && night.courts[0] && !night.courts[0].wait){ crownCourt(night.courts[0], night.log); K.crown=false; }
   if(!K.courts.length) night.carry=null;
+  applyLock(night);
 }
 // Point slam: when the second sub spot would go to one of the pair who just lost in the gulag, they play each other for it (best of 3 points).
 function slamPair(N){ const b=N.bench; if(b.length<3 || N.courts.length<2) return null; const x=b[1], y=b[2];
@@ -1526,7 +1538,7 @@ function courtView(c,i,n,ro){
       const kHint = king ? `Kings${c.reign>=1?` · ${c.reign} win${c.reign>1?'s':''} in a row on Tier 1`:''}` : c.kotc ? 'Challengers' : 'Games won';
       return `<div class="team${won?' won':''}${king?' king':''}${streak?' streak':''}"><div class="tn"><b>${king?crownSvg():''}${pr.map(x=>pb(x,ro)).join(' &amp; ')}</b><span class="hint">${won?(c.kotc&&!king?'New kings: stay together':upHint):lost?(king?'Dethroned: drop a tier':downHint):kHint}</span></div>
       ${ro?`<span class="g-score big">${sc!=null?sc:'–'}</span>`:`<div class="sc" role="group" aria-label="Games won by ${pr.map(esc).join(' and ')}">${[0,1,2,3].map(v=>`<button class="sv${sc===v?' on':''}" data-score="${i}:${t}:${v}" aria-pressed="${sc===v}">${v}</button>`).join('')}</div>`}</div>`;
-    }).join('') + `<div class="court-foot"><span class="muted">${c.winner!=null?`Final ${c.score[0]}–${c.score[1]}`:'First to 3 games'}</span>${ro||c.kotc||(c.score&&(c.score[0]!=null||c.score[1]!=null))?'':`<button class="btn sm" data-redraw="${i}">Change partners</button>`}</div>`;
+    }).join('') + `<div class="court-foot"><span class="muted">${c.winner!=null?`Final ${c.score[0]}–${c.score[1]}`:'First to 3 games'}</span>${c.face==='locked'?'<span class="muted">🔗 Stuck together</span>':ro||c.kotc||(c.score&&(c.score[0]!=null||c.score[1]!=null))?'':`<button class="btn sm" data-redraw="${i}">Change partners</button>`}</div>`;
   }
   return `<section class="court${g?' gulag':''}${c.kotc?' kotc':''}${c.kotc&&c.reign>=2?' reign':''}"><div class="court-head"><span><span class="name">${courtName(i,n)}</span>${c.kotc?`<span class="tag">King of the court</span>`:tag?`<span class="tag">${tag}</span>`:''}</span>${st}</div>${body}</section>`;
 }
@@ -1787,6 +1799,11 @@ function liveView(ro){
   ${n===2&&(!ro||night.oneUp)?(()=>{ const on=night.oneUp===true;
     const runs=on&&C[1]?[...C[1].a,...C[1].b].filter(Boolean).map(p=>{ let k=0; for(const g of night.log.filter(g=>g.pairs&&g.pairs.some(pr=>pr.includes(p))).sort((a,b)=>b.round-a.round)){ if(g.courts===2&&g.court===1&&g.winner!=null&&g.pairs[g.winner].includes(p)) k++; else break; } return [p,k]; }).filter(x=>x[1]>=1):[];
     return `<div class="kotc-row oneup-row"><span class="kotc-lab">⇅ 1 player promotion <span class="muted">${on?(runs.length?`${runs.map(([p])=>esc(p)).join(', ')} on 1 win: win this game to go up`:'Win 2 in a row on Tier 2 to go up'):'Off'}</span></span>${ro?'':`<button class="kswitch${on?' on':''}" id="oneup-toggle" role="switch" aria-checked="${on}" aria-label="1 player promotion"><span></span></button>`}</div>`; })():''}
+  ${!ro||lockOn(night)?(()=>{ const on=lockOn(night), pick=!ro&&!on&&lockPick;
+    const ppl=[...new Set([...night.courts.flatMap(c=>[...c.a,...c.b]), ...night.bench].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    const sel=(id,v)=>`<select id="${id}" class="lock-sel"><option value="">Pick a player</option>${ppl.map(p=>`<option${p===v?' selected':''}>${esc(p)}</option>`).join('')}</select>`;
+    return `<div class="kotc-row oneup-row"><span class="kotc-lab">🔗 Stick together <span class="muted">${on?`${esc(night.lock[0])} &amp; ${esc(night.lock[1])} always play together`:pick?'Pick the 2 players':'Off'}</span></span>${ro?'':`<button class="kswitch${on||pick?' on':''}" id="lock-toggle" role="switch" aria-checked="${on||pick}" aria-label="Stick together"><span></span></button>`}</div>`
+      + (pick?`<div class="confirm lock-box"><p><b>Which 2 players stick together?</b> They'll be partners every game, moving up and down together.${n===2?' This turns off Slam promotion and 1 player promotion.':''}</p><div class="row">${sel('lock-a',lockDraft[0])}${sel('lock-b',lockDraft[1])}</div>${lockErr?`<p class="err">${esc(lockErr)}</p>`:''}<div class="row"><button class="btn primary" id="lock-set">Stick them together</button><button class="btn" id="lock-cancel">Cancel</button></div></div>`:''); })():''}
   ${n>1&&night.round>=2&&!oneUpOn(night)?(()=>{ const nowOn = night.kotc===true;
     const state = nowOn&&C[0]&&C[0].kotc ? 'On' : nowOn&&C[0]&&!C[0].wait&&night.log.length&&kingsDone(C[0],night.log) ? 'On · kings split after 2 together' : nowOn ? 'On from next round' : 'Off';
     const la=lastAnn(), PV=la?pollVotes(la):[], pollTxt=PV.length?` · Poll: ${PV.filter(v=>v.vote==='yes').length} yes, ${PV.filter(v=>v.vote==='no').length} no`:'';
@@ -2120,6 +2137,7 @@ $('#main').addEventListener('submit', async e=>{
   if(e.target.id==='lateform'){ const v=$('#latep').value.trim(); if(!v) return; addArrival(v); return; }
 });
 $('#main').addEventListener('change', e=>{
+  if(e.target.id==='lock-a'||e.target.id==='lock-b'){ lockDraft[e.target.id==='lock-a'?0:1]=e.target.value; lockErr=''; return; }
   if(e.target.id==='poll-name'){ pollName=e.target.value||null; try{ if(pollName) localStorage.setItem('gp-poll-name',pollName); }catch(_){} pollMsg=''; render(); return; }
   if(e.target.dataset.ag!=null && addG){ addG.p[+e.target.dataset.ag]=e.target.value; addG.err=''; return; }
   if(e.target.dataset.agc!=null && addG){ addG.court=+e.target.value; return; }
@@ -2190,14 +2208,23 @@ $('#main').addEventListener('click', async e=>{
   else if(d.anndel!=null){ confirming='annrm:'+d.anndel; render(); }
   else if(d.annrmyes!=null){ const id=d.annrmyes, a=allAnns().find(x=>x.id===id); settings.announcements=(settings.announcements||[]).filter(x=>x.id!==id); if(id===BUILTIN_ANN.id) settings.annRemoved=[...(settings.annRemoved||[]), id]; saveSettings(); logChange(`Deleted the roster for ${a?annWhen(a):id}`); confirming=null; render(); }
   else if(t.id==='ann-fill'){ const a=lastAnn(); if(a){ const names=(a.players||[]).map(p=>resolveName(p)||p); night.setup.names=names.slice(); night.setup.courts=Math.max(1,Math.min(MAXC,a.courts||night.setup.courts)); night.setup.subs=Math.max(0,Math.min(MAXS,names.length-night.setup.courts*4)); if(a.venue) night.setup.venue=a.venue; names.forEach(n=>{ if(!roster.includes(n)){ roster.push(n); } }); saveRoster(); saveNight(); render(); } }
-  else if(t.id==='upslam-toggle'){ night.upSlam = night.upSlam!==true; if(night.upSlam) night.oneUp=false; logChange(`Slam promotion ${night.upSlam?'on':'off'} from round ${night.round}`); saveNight(); render(); }
+  else if(t.id==='upslam-toggle'){ night.upSlam = night.upSlam!==true; if(night.upSlam){ night.oneUp=false; night.lock=null; lockPick=false; } logChange(`Slam promotion ${night.upSlam?'on':'off'} from round ${night.round}`); saveNight(); render(); }
   else if(d.upsc){ const [tmi,v]=d.upsc.split(':').map(Number), st=promoState(night); if(st&&st.mode==='slam'){ const sc=night.upDuel.score, bw=st.upWinner; sc[tmi]=sc[tmi]===v?null:v; if(v===3&&sc[1-tmi]===3) sc[1-tmi]=null; saveNight(); render();
     const now=promoState(night); if(now && now.upWinner!=null && now.upWinner!==bw) logScore(`Round ${night.round}, promotion slam (Tier 2): ${now.upPair[now.upWinner]} beat ${now.upPair[1-now.upWinner]} and goes up`); } }
-  else if(t.id==='oneup-toggle'){ if(night.oneUp!==true) night.upSlam=false; night.oneUp = night.oneUp!==true; logChange(`1 player promotion ${night.oneUp?'on':'off'} from round ${night.round}`); saveNight(); render(); }
+  else if(t.id==='oneup-toggle'){ if(night.oneUp!==true){ night.upSlam=false; night.lock=null; lockPick=false; } night.oneUp = night.oneUp!==true; logChange(`1 player promotion ${night.oneUp?'on':'off'} from round ${night.round}`); saveNight(); render(); }
   else if(d.offsc){ const [tmi,v]=d.offsc.split(':').map(Number), st=offSlamState(night); if(st){ const sc=night.offSlam.score, bw=st.winner; sc[tmi]=sc[tmi]===v?null:v; if(v===3&&sc[1-tmi]===3) sc[1-tmi]=null; saveNight(); render();
     const now=offSlamState(night); if(now && now.winner!=null && now.winner!==bw) logScore(`Round ${night.round}, sit-off slam: ${now.pair[now.winner]} beat ${now.pair[1-now.winner]}; ${now.pair[1-now.winner]} sits off`); } }
   else if(d.dropsc){ const [tmi,v]=d.dropsc.split(':').map(Number), st=promoState(night); if(st&&st.pair){ const sc=night.drop.score, bw=st.winner; sc[tmi]=sc[tmi]===v?null:v; if(v===3&&sc[1-tmi]===3) sc[1-tmi]=null; saveNight(); render();
     const now=promoState(night); if(now && now.winner!=null && now.winner!==bw) logScore(`Round ${night.round}, ${now.mode==='slam'?'drop slam (Tier 1)':'promotion slam'}: ${now.pair[now.winner]} beat ${now.pair[1-now.winner]}; ${now.pair[1-now.winner]} drops${now.up?`, ${now.up} goes up`:''}`); } }
+  else if(t.id==='lock-toggle'){ if(lockOn(night)){ const was=night.lock; night.lock=null; lockPick=false;
+      night.courts.forEach(c=>{ if(c.face==='locked') c.face='picked'; });
+      logChange(`Stick together off in round ${night.round} (${was.join(' & ')})`); saveNight(); render(); }
+    else { lockPick=!lockPick; lockDraft=['','']; lockErr=''; render(); } }
+  else if(t.id==='lock-cancel'){ lockPick=false; lockErr=''; render(); }
+  else if(t.id==='lock-set'){ const a=($('#lock-a')||{}).value||'', b=($('#lock-b')||{}).value||'';
+    lockDraft=[a,b]; if(!a||!b){ lockErr='Pick both players.'; render(); return; } if(a===b){ lockErr='Pick 2 different players.'; render(); return; }
+    night.lock=[a,b]; night.oneUp=false; night.upSlam=false; lockPick=false; lockErr=''; applyLock(night);
+    logChange(`Stick together on from round ${night.round}: ${a} & ${b}`); saveNight(); render(); setStatus(`${a} & ${b} will play together`); }
   else if(t.id==='kotc-toggle'){ const on = night.kotc!==true;
     night.kotc = on; const c=night.courts[0];
     if(c && c.wait && night.carry){ night.carry.crown = on && night.round>=2; }
