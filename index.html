@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="gp-build" content="20261216002933">
+<meta name="gp-build" content="20261216003437">
 <meta name="description" content="Gulag Padel: tiered-court padel nights in Melbourne. Live courts, seeding and history.">
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -803,7 +803,8 @@ function history(){ // chronological replay of every saved night
 // Seeding: the average of a player's points over their last SEED_NIGHTS nights played this season.
 // Players with fewer nights than that are on the ladder but not seeded yet.
 const SEED_NIGHTS=4;
-function seeding(season, before, perGame){
+function seeding(season, before, perGame, nightsN){
+  const N = nightsN || SEED_NIGHTS;
   season = season || currentSeason();
   // before: an ISO date; gives the seeding as it stood just before that moment (used for week-on-week movement)
   const h=history(), now=before?new Date(before).getTime():season.end?new Date(season.end).getTime():Date.now(), s={};
@@ -815,7 +816,7 @@ function seeding(season, before, perGame){
     Object.values(st).forEach(r=>{ const x=s[r.name]=s[r.name]||blank(r.name);
       x.w+=r.w; x.g+=r.g; x.gw+=r.gw||0; x.gl+=r.gl||0; if(r.g){ x.np.push(r.pts); x.ng=(x.ng||[]).concat(r.g); x.n++; } });
   });
-  Object.values(s).forEach(x=>{ const last=x.np.slice(-SEED_NIGHTS), lg=(x.ng||[]).slice(-SEED_NIGHTS).reduce((a,b)=>a+b,0); x.seed = !last.length ? 0 : perGame ? (lg?last.reduce((a,b)=>a+b,0)/lg:0) : last.reduce((a,b)=>a+b,0)/last.length; delete x.ng; x.seeded = x.n>=SEED_NIGHTS; delete x.np; });
+  Object.values(s).forEach(x=>{ const last=x.np.slice(-N), lg=(x.ng||[]).slice(-N).reduce((a,b)=>a+b,0); x.seed = !last.length ? 0 : perGame ? (lg?last.reduce((a,b)=>a+b,0)/lg:0) : last.reduce((a,b)=>a+b,0)/last.length; delete x.ng; x.seeded = x.n>=N; delete x.np; });
   // manual point adjustments from LM Tools count in full in the season they were made
   (settings.adjust||[]).forEach(a=>{ if((season.start && a.at<season.start) || (season.end && a.at>=season.end) || (before && a.at>=before)) return;
     const x=s[a.name]=s[a.name]||{name:a.name,seed:0,n:0,w:0,g:0,gw:0,gl:0,seeded:false}; x.seed+=a.pts; x.adj=(x.adj||0)+a.pts; });
@@ -839,14 +840,15 @@ function ladderStats(season, before, h){
   return {stats:out, avgG};
 }
 let seedSort={key:'seed', dir:-1}, showPreview=false;
+const PREVIEW_NIGHTS=3;
 function seedPreview(){
   if(!showPreview) return `<div class="actions"><button class="btn" id="seed-preview">Preview proposed seeding</button><span class="muted">Only you can see this.</span></div>`;
   const keep=r=>r.g||(roster.includes(r.name)&&!isInactive(r.name));
-  const now=seeding().filter(keep); PREVIEW_TIER=true; let nw; try{ nw=seeding(null,null,true).filter(keep); } finally { PREVIEW_TIER=false; }
+  const now=seeding().filter(keep); PREVIEW_TIER=true; let nw; try{ nw=seeding(null,null,true,PREVIEW_NIGHTS).filter(keep); } finally { PREVIEW_TIER=false; }
   const rk=rows=>{ const m={}; rows.filter(r=>r.seeded).forEach((r,i)=>m[r.name]=i+1); return m; }, a=rk(now), b=rk(nw), nowBy=Object.fromEntries(now.map(r=>[r.name,r]));
   const rows=nw.map(r=>{ const o=nowBy[r.name]||{seed:0}, d=a[r.name]&&b[r.name]?a[r.name]-b[r.name]:null;
-    return `<tr class="${r.seeded?'':'unranked'}"><td class="rank">${b[r.name]||'–'}</td><td>${esc(r.name)}</td><td class="n">${r.seeded?r.seed.toFixed(2):`<span class="unseed">${r.n}/${SEED_NIGHTS}</span>`}</td><td class="n">${a[r.name]||'–'}</td><td class="n muted">${o.seeded?o.seed:''}</td><td class="n">${d==null?'':d>0?`<span class="mvx up">▲${d}</span>`:d<0?`<span class="mvx down">▼${-d}</span>`:'<span class="mvx same">–</span>'}</td></tr>`; }).join('');
-  return `<div class="card prev-card"><h3>Proposed seeding (preview)</h3><p class="muted">Ranked by <b>points per game</b> over each player’s last ${SEED_NIGHTS} nights, with the tier bonus set by position: Tier 1 always +${S('tier')*3}, the gulag 0, courts between spread evenly (2 courts: +${S('tier')*3}/0, 3 courts: +${S('tier')*3}/+${Math.round(S('tier')*1.5)}/0, 1-court nights +${Math.round(S('tier')*1.5)}). Nothing has changed yet; the ladder above is still the current one.</p>
+    return `<tr class="${r.seeded?'':'unranked'}"><td class="rank">${b[r.name]||'–'}</td><td>${esc(r.name)}</td><td class="n">${r.seeded?r.seed.toFixed(2):`<span class="unseed">${r.n}/${PREVIEW_NIGHTS}</span>`}</td><td class="n">${a[r.name]||'–'}</td><td class="n muted">${o.seeded?o.seed:''}</td><td class="n">${d==null?'':d>0?`<span class="mvx up">▲${d}</span>`:d<0?`<span class="mvx down">▼${-d}</span>`:'<span class="mvx same">–</span>'}</td></tr>`; }).join('');
+  return `<div class="card prev-card"><h3>Proposed seeding (preview)</h3><p class="muted">Ranked by <b>points per game</b> over each player’s last ${PREVIEW_NIGHTS} nights (${PREVIEW_NIGHTS} nights needed to be seeded), with the tier bonus set by position: Tier 1 always +${S('tier')*3}, the gulag 0, courts between spread evenly (2 courts: +${S('tier')*3}/0, 3 courts: +${S('tier')*3}/+${Math.round(S('tier')*1.5)}/0, 1-court nights +${Math.round(S('tier')*1.5)}). Nothing has changed yet; the ladder above is still the current one.</p>
   <div class="tablewrap"><table><thead><tr><th>New</th><th>Player</th><th class="n">Pts/game</th><th class="n">Now</th><th class="n">Now avg</th><th class="n">Move</th></tr></thead><tbody>${rows}</tbody></table></div>
   <div class="actions"><button class="btn" id="seed-preview">Hide preview</button></div></div>`; }
 function tonightGames(){ return [...night.log, ...(night.carry?night.carry.courts.filter(g=>g.winner!=null):[]), ...night.courts.map((c,i)=>({round:night.round, court:i, courts:night.courts.length, pairs:c.pairs, score:c.score, winner:c.winner})).filter(g=>g.winner!=null)]; }
