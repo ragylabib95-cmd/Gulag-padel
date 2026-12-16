@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="gp-build" content="20261216002234">
+<meta name="gp-build" content="20261216002933">
 <meta name="description" content="Gulag Padel: tiered-court padel nights in Melbourne. Live courts, seeding and history.">
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -363,6 +363,7 @@ table.cmp tr.cmp-split td{font-weight:700;font-size:12px;text-transform:uppercas
 .adj-note{margin-top:8px}
 td.n,th.n{white-space:nowrap}
 th.mvh,td.mvc{width:40px;text-align:center;padding-left:2px;padding-right:2px}
+.prev-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:16px 0;background:var(--surface)}.prev-card h3{margin:0 0 6px}
 .unseed{opacity:.6}.unseed small{font-size:.75em}
 .mvx{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mvx.up{color:var(--win)}
@@ -763,6 +764,10 @@ const saveRoster = () => write('club/roster', {players:roster});
    moved more by bigger score margins. */
 const avg = (r,t) => (rate(r,t[0])+rate(r,t[1]))/2;
 const rate = (r,p) => r[p] ?? ((settings.ratings||{})[p] ?? 1000);
+// LM-only preview of a proposed seeding: tier bonus by position (Tier 1 always +3×tier, gulag 0, 1 court = middle)
+let PREVIEW_TIER=false;
+function tierPts(court, courts){ courts=courts||1; if(!PREVIEW_TIER) return S('tier')*Math.max(0,courts-1-court);
+  const top=S('tier')*3; return courts===1 ? Math.round(top/2) : Math.round(top*(courts-1-court)/(courts-1)); }
 function playGames(games, elo, stats, excused){
   const st = stats || {}, skip = new Set(excused||[]); // excused players: that night doesn't count for them (no points, no rating change)
   const get = p => st[p] = st[p] || {name:p, pts:0, w:0, g:0, gw:0, gl:0, top:0};
@@ -778,7 +783,7 @@ function playGames(games, elo, stats, excused){
       const s=get(p), win=t===g.winner;
       s.g++; s.gw+=sc[t]; s.gl+=sc[1-t]; if(g.court===0) s.top++;
       s.pts += sc[t];
-      if(win){ s.w++; s.pts += S('win') + S('tier')*Math.max(0,(g.courts||1)-1-g.court) + Math.round(S('upset')*(1-E[t]));
+      if(win){ s.w++; s.pts += S('win') + tierPts(g.court, g.courts) + Math.round(S('upset')*(1-E[t]));
         // carry bonus: winning with a partner rated well below you (full bonus at a 250+ rating gap, nothing under 50)
         const mate=g.pairs[t].find(x=>x!==p), gap=rate(elo,p)-rate(elo,mate), cb=Math.round(S('carry')*Math.min(1,Math.max(0,(gap-50)/200)));
         if(cb>0){ s.pts+=cb; s.carry=(s.carry||0)+cb; } }
@@ -798,7 +803,7 @@ function history(){ // chronological replay of every saved night
 // Seeding: the average of a player's points over their last SEED_NIGHTS nights played this season.
 // Players with fewer nights than that are on the ladder but not seeded yet.
 const SEED_NIGHTS=4;
-function seeding(season, before){
+function seeding(season, before, perGame){
   season = season || currentSeason();
   // before: an ISO date; gives the seeding as it stood just before that moment (used for week-on-week movement)
   const h=history(), now=before?new Date(before).getTime():season.end?new Date(season.end).getTime():Date.now(), s={};
@@ -808,13 +813,14 @@ function seeding(season, before){
   h.nights.forEach(({nt,st})=>{ // history() is in date order, so np ends with the most recent nights
     if(!inSeason(nt)) return;
     Object.values(st).forEach(r=>{ const x=s[r.name]=s[r.name]||blank(r.name);
-      x.w+=r.w; x.g+=r.g; x.gw+=r.gw||0; x.gl+=r.gl||0; if(r.g){ x.np.push(r.pts); x.n++; } });
+      x.w+=r.w; x.g+=r.g; x.gw+=r.gw||0; x.gl+=r.gl||0; if(r.g){ x.np.push(r.pts); x.ng=(x.ng||[]).concat(r.g); x.n++; } });
   });
-  Object.values(s).forEach(x=>{ const last=x.np.slice(-SEED_NIGHTS); x.seed = last.length ? last.reduce((a,b)=>a+b,0)/last.length : 0; x.seeded = x.n>=SEED_NIGHTS; delete x.np; });
+  Object.values(s).forEach(x=>{ const last=x.np.slice(-SEED_NIGHTS), lg=(x.ng||[]).slice(-SEED_NIGHTS).reduce((a,b)=>a+b,0); x.seed = !last.length ? 0 : perGame ? (lg?last.reduce((a,b)=>a+b,0)/lg:0) : last.reduce((a,b)=>a+b,0)/last.length; delete x.ng; x.seeded = x.n>=SEED_NIGHTS; delete x.np; });
   // manual point adjustments from LM Tools count in full in the season they were made
   (settings.adjust||[]).forEach(a=>{ if((season.start && a.at<season.start) || (season.end && a.at>=season.end) || (before && a.at>=before)) return;
     const x=s[a.name]=s[a.name]||{name:a.name,seed:0,n:0,w:0,g:0,gw:0,gl:0,seeded:false}; x.seed+=a.pts; x.adj=(x.adj||0)+a.pts; });
   return Object.values(s).map(x=>({...x, seed:Math.round(x.seed*10)/10, rating:Math.round(rate(h.elo,x.name))}))
+    .map(x=>perGame?{...x, seed:Math.round(x.seed*100)/100}:x)
     .sort((a,b)=> (b.seeded-a.seeded) || b.seed-a.seed || b.n-a.n || b.rating-a.rating || a.name.localeCompare(b.name));
 }
 /* ---------- extra ladder stats: per-game and best-nights views of the same window as the seed points ---------- */
@@ -832,7 +838,17 @@ function ladderStats(season, before, h){
     out[n]={ppg:x.wg?x.wpts/x.wg:0, best:best.reduce((a,b)=>a+b,0), counted:x.nights.length}; });
   return {stats:out, avgG};
 }
-let seedSort={key:'seed', dir:-1};
+let seedSort={key:'seed', dir:-1}, showPreview=false;
+function seedPreview(){
+  if(!showPreview) return `<div class="actions"><button class="btn" id="seed-preview">Preview proposed seeding</button><span class="muted">Only you can see this.</span></div>`;
+  const keep=r=>r.g||(roster.includes(r.name)&&!isInactive(r.name));
+  const now=seeding().filter(keep); PREVIEW_TIER=true; let nw; try{ nw=seeding(null,null,true).filter(keep); } finally { PREVIEW_TIER=false; }
+  const rk=rows=>{ const m={}; rows.filter(r=>r.seeded).forEach((r,i)=>m[r.name]=i+1); return m; }, a=rk(now), b=rk(nw), nowBy=Object.fromEntries(now.map(r=>[r.name,r]));
+  const rows=nw.map(r=>{ const o=nowBy[r.name]||{seed:0}, d=a[r.name]&&b[r.name]?a[r.name]-b[r.name]:null;
+    return `<tr class="${r.seeded?'':'unranked'}"><td class="rank">${b[r.name]||'–'}</td><td>${esc(r.name)}</td><td class="n">${r.seeded?r.seed.toFixed(2):`<span class="unseed">${r.n}/${SEED_NIGHTS}</span>`}</td><td class="n">${a[r.name]||'–'}</td><td class="n muted">${o.seeded?o.seed:''}</td><td class="n">${d==null?'':d>0?`<span class="mvx up">▲${d}</span>`:d<0?`<span class="mvx down">▼${-d}</span>`:'<span class="mvx same">–</span>'}</td></tr>`; }).join('');
+  return `<div class="card prev-card"><h3>Proposed seeding (preview)</h3><p class="muted">Ranked by <b>points per game</b> over each player’s last ${SEED_NIGHTS} nights, with the tier bonus set by position: Tier 1 always +${S('tier')*3}, the gulag 0, courts between spread evenly (2 courts: +${S('tier')*3}/0, 3 courts: +${S('tier')*3}/+${Math.round(S('tier')*1.5)}/0, 1-court nights +${Math.round(S('tier')*1.5)}). Nothing has changed yet; the ladder above is still the current one.</p>
+  <div class="tablewrap"><table><thead><tr><th>New</th><th>Player</th><th class="n">Pts/game</th><th class="n">Now</th><th class="n">Now avg</th><th class="n">Move</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="actions"><button class="btn" id="seed-preview">Hide preview</button></div></div>`; }
 function tonightGames(){ return [...night.log, ...(night.carry?night.carry.courts.filter(g=>g.winner!=null):[]), ...night.courts.map((c,i)=>({round:night.round, court:i, courts:night.courts.length, pairs:c.pairs, score:c.score, winner:c.winner})).filter(g=>g.winner!=null)]; }
 function tonight(){ const elo={...history().elo}; return rank(playGames(tonightGames(), elo)); }
 
@@ -1966,6 +1982,7 @@ function seedView(){
   ${rows.map(r=>{ const ranked=ok(r), n=ranked?++pos:null; const split='';
     return `${split}<tr class="${n===1&&K==='seed'?'top':''}${!ranked?' unranked':''}"><td class="rank stick0">${n||'–'}</td>${K!=='name'?`<td class="mvc">${ranked?moveCell(r.name,nowRank[r.name]):''}</td>`:''}<td class="stick1">${renaming===r.name?`<form class="rename" id="renameform"><input id="rename-in" value="${esc(r.name)}" autocomplete="off" aria-label="New name for ${esc(r.name)}"><button class="btn sm primary" type="submit">Save</button><button class="btn sm" type="button" id="rename-no">Cancel</button>${renameErr?`<span class="err-text">${esc(renameErr)}</span>`:''}</form>`:`${editNames?`<span class="pname">${esc(r.name)}</span>`:`<button class="pname plink" data-prof="${esc(r.name)}">${esc(r.name)}</button>`}${editNames?`<button class="edit-n" data-ren="${esc(r.name)}" aria-label="Edit ${esc(r.name)}’s name">Rename</button>`:''}`}</td>${COLS.map(c=>cell(c[0],r)).join('')}<td></td></tr>`; }).join('')}
   </tbody></table></div>
+  ${unlocked?seedPreview():''}
   <div class="actions">${!unlocked?'':`<button class="btn${editNames?' primary':''}" id="editnames">${editNames?'Done editing':'Edit names'}</button>${editNames?'<span class="muted">Tap Rename to fix a spelling, </span>':''}`}</div>
   ${(()=>{ const cs=currentSeason(), A=(settings.adjust||[]).filter(a=>!cs.start||a.at>=cs.start); return A.length?`<p class="muted adj-note">Includes point adjustments: ${A.map(a=>`${esc(a.name)} ${a.pts>0?'+':''}${a.pts}${a.reason?` (${esc(a.reason)})`:''}`).join(', ')}.</p>`:''; })()}
   <details class="pick"><summary>How points work</summary><ul class="rules"><li>Every game: 1 point per game won.</li><li>A win: ${S('win')} points, plus ${S('tier')} for each tier above the gulag.</li><li>Upset bonus: up to ${S('upset')} more for beating a team rated above yours (about ${Math.round(S('upset')/2)} for an even match).</li><li>Carry bonus: up to ${S('carry')} more for winning with a partner rated well below you. It starts at a 50-point rating gap and is full at 250.</li>${S('gulagLoss')?`<li>Gulag penalty: lose ${S('gulagLoss')} points for each loss in the gulag from round 3 on. A night’s points never go below 0.</li>`:''}</ul></details>`;
@@ -2220,6 +2237,7 @@ $('#main').addEventListener('click', async e=>{
     const now=offSlamState(night); if(now && now.winner!=null && now.winner!==bw) logScore(`Round ${night.round}, sit-off slam: ${now.pair[now.winner]} beat ${now.pair[1-now.winner]}; ${now.pair[1-now.winner]} sits off`); } }
   else if(d.dropsc){ const [tmi,v]=d.dropsc.split(':').map(Number), st=promoState(night); if(st&&st.pair){ const sc=night.drop.score, bw=st.winner; sc[tmi]=sc[tmi]===v?null:v; if(v===3&&sc[1-tmi]===3) sc[1-tmi]=null; saveNight(); render();
     const now=promoState(night); if(now && now.winner!=null && now.winner!==bw) logScore(`Round ${night.round}, ${now.mode==='slam'?'drop slam (Tier 1)':'promotion slam'}: ${now.pair[now.winner]} beat ${now.pair[1-now.winner]}; ${now.pair[1-now.winner]} drops${now.up?`, ${now.up} goes up`:''}`); } }
+  else if(t.id==='seed-preview'){ showPreview=!showPreview; render(); }
   else if(t.id==='lock-toggle'){ if(lockOn(night)){ const was=night.lock; night.lock=null; lockPick=false;
       night.courts.forEach(c=>{ if(c.face==='locked') c.face='picked'; });
       logChange(`Stick together off in round ${night.round} (${was.join(' & ')})`); saveNight(); render(); }
