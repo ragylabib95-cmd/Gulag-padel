@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="gp-build" content="20261216003437">
+<meta name="gp-build" content="20261216003704">
 <meta name="description" content="Gulag Padel: tiered-court padel nights in Melbourne. Live courts, seeding and history.">
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -802,7 +802,7 @@ function history(){ // chronological replay of every saved night
 }
 // Seeding: the average of a player's points over their last SEED_NIGHTS nights played this season.
 // Players with fewer nights than that are on the ladder but not seeded yet.
-const SEED_NIGHTS=4;
+const SEED_NIGHTS=3;
 function seeding(season, before, perGame, nightsN){
   const N = nightsN || SEED_NIGHTS;
   season = season || currentSeason();
@@ -1984,7 +1984,6 @@ function seedView(){
   ${rows.map(r=>{ const ranked=ok(r), n=ranked?++pos:null; const split='';
     return `${split}<tr class="${n===1&&K==='seed'?'top':''}${!ranked?' unranked':''}"><td class="rank stick0">${n||'–'}</td>${K!=='name'?`<td class="mvc">${ranked?moveCell(r.name,nowRank[r.name]):''}</td>`:''}<td class="stick1">${renaming===r.name?`<form class="rename" id="renameform"><input id="rename-in" value="${esc(r.name)}" autocomplete="off" aria-label="New name for ${esc(r.name)}"><button class="btn sm primary" type="submit">Save</button><button class="btn sm" type="button" id="rename-no">Cancel</button>${renameErr?`<span class="err-text">${esc(renameErr)}</span>`:''}</form>`:`${editNames?`<span class="pname">${esc(r.name)}</span>`:`<button class="pname plink" data-prof="${esc(r.name)}">${esc(r.name)}</button>`}${editNames?`<button class="edit-n" data-ren="${esc(r.name)}" aria-label="Edit ${esc(r.name)}’s name">Rename</button>`:''}`}</td>${COLS.map(c=>cell(c[0],r)).join('')}<td></td></tr>`; }).join('')}
   </tbody></table></div>
-  ${unlocked?seedPreview():''}
   <div class="actions">${!unlocked?'':`<button class="btn${editNames?' primary':''}" id="editnames">${editNames?'Done editing':'Edit names'}</button>${editNames?'<span class="muted">Tap Rename to fix a spelling, </span>':''}`}</div>
   ${(()=>{ const cs=currentSeason(), A=(settings.adjust||[]).filter(a=>!cs.start||a.at>=cs.start); return A.length?`<p class="muted adj-note">Includes point adjustments: ${A.map(a=>`${esc(a.name)} ${a.pts>0?'+':''}${a.pts}${a.reason?` (${esc(a.reason)})`:''}`).join(', ')}.</p>`:''; })()}
   <details class="pick"><summary>How points work</summary><ul class="rules"><li>Every game: 1 point per game won.</li><li>A win: ${S('win')} points, plus ${S('tier')} for each tier above the gulag.</li><li>Upset bonus: up to ${S('upset')} more for beating a team rated above yours (about ${Math.round(S('upset')/2)} for an even match).</li><li>Carry bonus: up to ${S('carry')} more for winning with a partner rated well below you. It starts at a 50-point rating gap and is full at 250.</li>${S('gulagLoss')?`<li>Gulag penalty: lose ${S('gulagLoss')} points for each loss in the gulag from round 3 on. A night’s points never go below 0.</li>`:''}</ul></details>`;
