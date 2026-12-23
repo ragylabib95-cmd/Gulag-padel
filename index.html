@@ -13,7 +13,67 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* 2026 year review story */
+.yr{position:relative;aspect-ratio:4/5;max-height:78vh;margin:0 auto 18px;border-radius:18px;overflow:hidden;color:#fff;background:#1a1411;box-shadow:0 10px 30px rgba(0,0,0,.25);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.yr-prog{position:absolute;top:10px;left:12px;right:12px;display:flex;gap:4px;z-index:3}
+.yr-prog i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}
+.yr-prog i b{display:block;height:100%;width:0;background:#fff}
+.yr-prog i.done b{width:100%}
+.yr-slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:40px 22px 26px;cursor:pointer;
+  background:radial-gradient(120% 80% at 50% 0%,rgba(255,255,255,.10),transparent 60%),var(--yb,#1a1411)}
+.yr-slide::before{content:"";position:absolute;inset:18px;border:2px solid rgba(255,255,255,.08);border-radius:10px;pointer-events:none}
+.yr-slide::after{content:"";position:absolute;left:18px;right:18px;top:50%;border-top:2px solid rgba(255,255,255,.06);pointer-events:none}
+.yr-slide>*{position:relative;z-index:1;opacity:0;animation:yrUp .7s cubic-bezier(.2,.8,.2,1) forwards}
+.yr-slide>*:nth-child(1){animation-delay:.05s}.yr-slide>*:nth-child(2){animation-delay:.25s}.yr-slide>*:nth-child(3){animation-delay:.5s}
+.yr-slide>*:nth-child(4){animation-delay:.8s}.yr-slide>*:nth-child(5){animation-delay:1.1s}.yr-slide>*:nth-child(6){animation-delay:1.4s}
+@keyframes yrUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes yrPop{0%{opacity:0;transform:scale(.6)}70%{transform:scale(1.06)}100%{opacity:1;transform:none}}
+.yr-kicker{font-family:var(--display);text-transform:uppercase;letter-spacing:.22em;font-size:14px;font-weight:600;color:var(--ball);margin-bottom:8px}
+.yr-title{font-family:var(--display);font-size:22px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;opacity:.85;margin-bottom:6px}
+.yr-big{font-family:var(--display);font-weight:800;font-size:64px;line-height:.95;text-transform:uppercase}
+.yr-end{font-size:clamp(44px,13vw,60px)}
+.yr-year{font-size:clamp(96px,30vw,150px);letter-spacing:-.02em;animation-name:yrPop!important;color:var(--ball)}
+.yr-hero{font-family:var(--display);font-weight:800;font-size:clamp(40px,12vw,58px);line-height:1;text-transform:uppercase;margin:4px 0;animation-name:yrPop!important}
+.yr-gold{color:#f2c94c}
+.yr-sub{font-size:17px;opacity:.92;margin-top:6px}
+.yr-sub .yr-num,.yr-odds .yr-num{font-family:var(--display);font-size:1.5em;color:var(--ball)}
+.yr-hint{margin-top:26px;font-size:12px;opacity:.55!important;letter-spacing:.1em;text-transform:uppercase}
+.yr-foot{margin-top:12px;font-size:13px;opacity:.7!important}
+.yr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:340px;margin-top:6px}
+.yr-grid>div{background:rgba(255,255,255,.08);border-radius:12px;padding:12px 8px;opacity:0;animation:yrPop .6s var(--d) forwards}
+.yr-grid>div.wide{grid-column:1/3}
+.yr-grid .yr-num{display:block;font-family:var(--display);font-size:42px;line-height:1;color:var(--ball)}
+.yr-grid span{font-size:12px;text-transform:uppercase;letter-spacing:.12em;opacity:.8}
+.yr-bars{width:100%;max-width:330px;margin-top:14px;display:grid;gap:10px}
+.yr-bar{display:grid;grid-template-columns:96px 1fr 34px;align-items:center;gap:8px;font-weight:600;text-align:left}
+.yr-bar i{height:16px;border-radius:8px;background:var(--ball);width:0;animation:yrGrow 1s var(--d) cubic-bezier(.2,.8,.2,1) forwards}
+.yr-bar b{font-family:var(--display);font-size:22px;text-align:right}
+@keyframes yrGrow{to{width:var(--w)}}
+.yr-pod{list-style:none;padding:0;margin:14px 0 0;width:100%;max-width:310px;display:grid;gap:6px}
+.yr-pod li{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;background:rgba(255,255,255,.08);border-radius:10px;padding:7px 12px;text-align:left;opacity:0;animation:yrUp .5s calc(var(--d) + .6s) forwards}
+.yr-pod li:first-child{background:rgba(255,255,255,.16)}
+.yr-pl{font-family:var(--display);font-weight:800;font-size:18px;color:var(--ball)}
+.yr-nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yr-v{font-family:var(--display);font-size:20px;font-weight:700}.yr-v small{font-family:inherit;font-size:13px;opacity:.75;margin-left:2px}
+.yr-pair,.yr-vs{display:flex;flex-direction:column;align-items:center;font-family:var(--display);font-weight:800;font-size:clamp(34px,10vw,48px);line-height:1;text-transform:uppercase;animation-name:yrPop!important}
+.yr-pair.sm{font-size:clamp(28px,8vw,38px)}
+.yr-pair em,.yr-vs em{font-style:normal;color:var(--ball);font-size:.6em;margin:4px 0}
+.yr-score{display:flex;gap:14px;align-items:center;font-family:var(--display);font-size:52px;font-weight:800;margin-top:8px}.yr-score i{font-style:normal;opacity:.5}
+.yr-odds{margin-top:14px;font-size:17px;background:rgba(0,0,0,.25);padding:8px 14px;border-radius:999px}
+.yr-crown{width:56px;margin-bottom:6px}.yr-crown svg{width:100%;height:auto;fill:#f2c94c}
+.yr-replay{margin-top:22px;background:#fff!important;color:#1a1411!important;border:0}
+.yr-intro{--yb:linear-gradient(160deg,#a3401d,#5a1f0c)}
+.yr-nums{--yb:#1c2430}.yr-venue{--yb:linear-gradient(160deg,#1d5fa3,#0f355e)}
+.yr-iron{--yb:linear-gradient(160deg,#3a3f47,#16191d)}.yr-wins{--yb:linear-gradient(160deg,#1f8a4c,#0d4527)}
+.yr-pct{--yb:linear-gradient(160deg,#5b3fa3,#2b1d52)}.yr-top{--yb:linear-gradient(160deg,#b98a12,#5c4200)}
+.yr-gulag{--yb:linear-gradient(160deg,#5a1f0c,#1a0b05)}
+.yr-gulag::before{background:repeating-linear-gradient(90deg,transparent 0 34px,rgba(0,0,0,.35) 34px 40px)}
+.yr-duo{--yb:linear-gradient(160deg,#c4552c,#7a2a10)}.yr-rival{--yb:linear-gradient(160deg,#17212e,#3a1c14)}
+.yr-upset{--yb:linear-gradient(160deg,#0f6b6b,#073838)}.yr-clean{--yb:linear-gradient(160deg,#2b6fb8,#18334f)}
+.yr-bignight{--yb:linear-gradient(160deg,#6b2a8a,#2a0f38)}.yr-seed{--yb:linear-gradient(160deg,#1a1411,#4a2c10)}
+.yr-outro{--yb:linear-gradient(160deg,#1f6b3a,#7a1d1d)}
+@media (prefers-reduced-motion:reduce){.yr-slide>*,.yr-grid>div,.yr-pod li,.yr-bar i{animation-duration:.01s!important;animation-delay:0s!important}}
+</style>
 <title>Gulag Padel</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
@@ -1209,10 +1269,97 @@ function pollView(a){
     ${bar('Yes',yes,'y')}${bar('No',no,'n')}
     <p class="muted poll-note">${tot} of ${ps.length} rostered players voted</p></section>`;
 }
+/* ===== 2026 year review: an animated story at the top of the Announcement tab, built live from the saved nights ===== */
+const YR_YEAR=2026, YR_UNTIL='2027-02-01T00:00:00+11:00';
+const reviewOn = () => Date.now() < new Date(YR_UNTIL).getTime() && nights.some(n=>String(n.date).startsWith(String(YR_YEAR)));
+let yrMemo=null, yrIdx=0, yrT0=0, yrPaused=false, yrTimer=null;
+const YR_MS=6000;
+function yrStats(){
+  const key=nights.length+':'+nights.map(n=>n.date).sort().slice(-1)[0];
+  if(yrMemo&&yrMemo.key===key) return yrMemo.s;
+  const h=history(), Y=h.nights.filter(({nt})=>String(nt.date).startsWith(String(YR_YEAR)));
+  const P={}, get=p=>P[p]=P[p]||{name:p,nights:0,g:0,w:0,top:0,gulag:0,clean:0,pts:0};
+  const duo={}, riv={}, ven={}; let games=0, courtsBooked=0, upset=null, big=null, pointsWon=0, sweeps=0;
+  const k2=(a,b)=>[a,b].sort().join('|');
+  Y.forEach(({nt,before,st})=>{
+    const ex=new Set(nt.excused||[]); ven[nt.venue||'other']=(ven[nt.venue||'other']||0)+1;
+    const gs=(nt.games||[]).filter(g=>g.winner!=null&&g.pairs); const ppl=new Set(gs.flatMap(g=>g.pairs.flat()));
+    courtsBooked+=Math.max(0,...gs.map(g=>g.courts||1));
+    if(!big||ppl.size>big.n) big={n:ppl.size, date:nt.date, venue:nt.venue};
+    Object.values(st).forEach(r=>{ if(!r.g) return; const x=get(r.name); x.nights++; x.pts+=r.pts; });
+    gs.forEach(g=>{ games++; const sc=g.score&&g.score[0]!=null?g.score:(g.winner===0?[3,1]:[1,3]); pointsWon+=sc[0]+sc[1];
+      const cs=g.courts||1, W=g.pairs[g.winner], L=g.pairs[1-g.winner];
+      if(sc[1-g.winner]===0) sweeps++;
+      g.pairs.forEach((pr,t)=>pr.forEach(p=>{ if(ex.has(p)) return; const x=get(p); x.g++; if(t===g.winner){ x.w++; if(sc[1-t]===0) x.clean++; } if(cs>1&&g.court===0) x.top++; if(cs>1&&g.court===cs-1) x.gulag++; }));
+      g.pairs.forEach((pr,t)=>{ const k=k2(pr[0],pr[1]), d=duo[k]=duo[k]||{a:pr[0],b:pr[1],g:0,w:0}; d.g++; if(t===g.winner) d.w++; });
+      g.pairs[0].forEach(a=>g.pairs[1].forEach(b=>{ const k=k2(a,b), r=riv[k]=riv[k]||{a:[a,b].sort()[0],b:[a,b].sort()[1],g:0,wa:0}; r.g++; if((g.pairs[g.winner].includes(r.a))) r.wa++; }));
+      const ra=(rate(before,W[0])+rate(before,W[1]))/2, rb=(rate(before,L[0])+rate(before,L[1]))/2, E=1/(1+Math.pow(10,(rb-ra)/400));
+      if(!upset||E<upset.E) upset={E, w:W, l:L, sc:[sc[g.winner],sc[1-g.winner]], date:nt.date};
+    });
+  });
+  const ps=Object.values(P), by=(f,min=0)=>ps.filter(x=>x.g>=min).sort((a,b)=>f(b)-f(a)||b.g-a.g||a.name.localeCompare(b.name));
+  const minG=Math.max(10,Math.round(games*4/Math.max(1,ps.length)*0.3));
+  const s={ nights:Y.length, games, players:ps.length, courtsBooked, pointsWon, sweeps,
+    venues:Object.entries(ven).sort((a,b)=>b[1]-a[1]),
+    iron:by(x=>x.nights).slice(0,3), wins:by(x=>x.w).slice(0,3), pct:by(x=>x.w/x.g,minG).slice(0,3),
+    top:by(x=>x.top).filter(x=>x.top).slice(0,3), gulag:by(x=>x.gulag).filter(x=>x.gulag).slice(0,3), clean:by(x=>x.clean).filter(x=>x.clean).slice(0,3),
+    duo:Object.values(duo).filter(d=>d.g>=4).sort((a,b)=>b.w-a.w||b.w/b.g-a.w/a.g)[0]||null,
+    loyal:Object.values(duo).sort((a,b)=>b.g-a.g)[0]||null,
+    rival:Object.values(riv).sort((a,b)=>b.g-a.g)[0]||null,
+    upset: upset&&upset.E<0.45?upset:null, big, minG,
+    seed: seeding().filter(r=>r.seeded).slice(0,3) };
+  yrMemo={key,s}; return s;
+}
+const yrDate = d => new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+const yrVen = v => VENUES[v]?VENUES[v].name.replace(' Padel Club','').replace(' Port Melbourne','').replace(' Brighton',''):'Other';
+const yrN = (n,dec=0) => `<b class="yr-num" data-count="${n}" data-dec="${dec}">0</b>`;
+function yrSlides(){
+  const s=yrStats(), L=[];
+  const podium=(rows,val,unit)=>`<ol class="yr-pod">${rows.map((r,i)=>`<li style="--d:${0.5+i*0.35}s"><span class="yr-pl">${i+1}</span><span class="yr-nm">${esc(r.name)}</span><span class="yr-v">${val(r)}<small>${unit}</small></span></li>`).join('')}</ol>`;
+  L.push({c:'intro', h:`<div class="yr-kicker">Gulag Padel</div><div class="yr-big yr-year">${YR_YEAR}</div><div class="yr-sub">Year in review</div><div class="yr-hint">Tap to skip</div>`});
+  L.push({c:'nums', h:`<div class="yr-kicker">The year in numbers</div><div class="yr-grid">
+    <div style="--d:.2s">${yrN(s.nights)}<span>nights</span></div><div style="--d:.5s">${yrN(s.games)}<span>games</span></div>
+    <div style="--d:.8s">${yrN(s.players)}<span>players</span></div><div style="--d:1.1s">${yrN(s.courtsBooked)}<span>courts booked</span></div>
+    <div style="--d:1.4s" class="wide">${yrN(s.pointsWon)}<span>points played</span></div></div>`});
+  if(s.venues.length){ const mx=s.venues[0][1]; L.push({c:'venue', h:`<div class="yr-kicker">Home courts</div><div class="yr-title">${esc(yrVen(s.venues[0][0]))} was home</div><div class="yr-bars">${s.venues.map(([v,n],i)=>`<div class="yr-bar" style="--d:${0.4+i*0.3}s;--w:${Math.round(n/mx*100)}%"><span>${esc(yrVen(v))}</span><i></i><b>${n}</b></div>`).join('')}</div>`}); }
+  if(s.iron.length) L.push({c:'iron', h:`<div class="yr-kicker">Iron man</div><div class="yr-title">Most nights played</div><div class="yr-hero">${esc(s.iron[0].name)}</div><div class="yr-sub">showed up ${yrN(s.iron[0].nights)} of ${s.nights} nights</div>${podium(s.iron,r=>r.nights,' nights')}`});
+  if(s.wins.length) L.push({c:'wins', h:`<div class="yr-kicker">Winning machine</div><div class="yr-title">Most wins</div><div class="yr-hero">${esc(s.wins[0].name)}</div><div class="yr-sub">${yrN(s.wins[0].w)} wins</div>${podium(s.wins,r=>r.w,' wins')}`});
+  if(s.pct.length) L.push({c:'pct', h:`<div class="yr-kicker">Sharpshooter</div><div class="yr-title">Best win rate</div><div class="yr-hero">${esc(s.pct[0].name)}</div><div class="yr-sub">won ${yrN(Math.round(s.pct[0].w/s.pct[0].g*100))}% of games</div>${podium(s.pct,r=>Math.round(r.w/r.g*100),'%')}<div class="yr-foot">Min. ${s.minG} games</div>`});
+  if(s.top.length) L.push({c:'top', h:`<div class="yr-crown">${typeof crownSvg==='function'?crownSvg():'👑'}</div><div class="yr-kicker">Tier 1 royalty</div><div class="yr-title">Lived on the top court</div><div class="yr-hero">${esc(s.top[0].name)}</div><div class="yr-sub">${yrN(s.top[0].top)} games on Tier 1</div>${podium(s.top,r=>r.top,' games')}`});
+  if(s.gulag.length) L.push({c:'gulag', h:`<div class="yr-kicker">Gulag resident</div><div class="yr-title">Most games in the gulag</div><div class="yr-hero">${esc(s.gulag[0].name)}</div><div class="yr-sub">${yrN(s.gulag[0].gulag)} games served</div>${podium(s.gulag,r=>r.gulag,' games')}<div class="yr-bars-cage"></div>`});
+  if(s.duo) L.push({c:'duo', h:`<div class="yr-kicker">Dream team</div><div class="yr-title">Most wins together</div><div class="yr-pair"><span>${esc(s.duo.a)}</span><em>&amp;</em><span>${esc(s.duo.b)}</span></div><div class="yr-sub">${yrN(s.duo.w)} wins from ${s.duo.g} games together</div>${s.loyal&&!(s.loyal.a===s.duo.a&&s.loyal.b===s.duo.b)?`<div class="yr-foot">Most games as partners: ${esc(s.loyal.a)} &amp; ${esc(s.loyal.b)} (${s.loyal.g})</div>`:''}`});
+  if(s.rival) L.push({c:'rival', h:`<div class="yr-kicker">Rivalry of the year</div><div class="yr-title">Faced each other the most</div><div class="yr-vs"><span>${esc(s.rival.a)}</span><em>v</em><span>${esc(s.rival.b)}</span></div><div class="yr-sub">${yrN(s.rival.g)} times across the net</div><div class="yr-score"><b>${s.rival.wa}</b><i>–</i><b>${s.rival.g-s.rival.wa}</b></div>`});
+  if(s.upset) L.push({c:'upset', h:`<div class="yr-kicker">Upset of the year</div><div class="yr-title">Nobody saw it coming</div><div class="yr-pair sm"><span>${esc(s.upset.w[0])}</span><em>&amp;</em><span>${esc(s.upset.w[1])}</span></div><div class="yr-sub">beat ${esc(s.upset.l.join(' & '))} ${s.upset.sc[0]}–${s.upset.sc[1]}</div><div class="yr-odds">Given a ${yrN(Math.round(s.upset.E*100))}% chance</div><div class="yr-foot">${yrDate(s.upset.date)}</div>`});
+  if(s.clean.length) L.push({c:'clean', h:`<div class="yr-kicker">Clean sheets</div><div class="yr-title">Most 3–0 wins</div><div class="yr-hero">${esc(s.clean[0].name)}</div><div class="yr-sub">${yrN(s.clean[0].clean)} games without dropping a point</div>${podium(s.clean,r=>r.clean,'')}<div class="yr-foot">${s.sweeps} sweeps all year</div>`});
+  if(s.big) L.push({c:'bignight', h:`<div class="yr-kicker">Biggest night</div><div class="yr-hero">${yrDate(s.big.date)}</div><div class="yr-sub">${yrN(s.big.n)} players at ${esc(yrVen(s.big.venue))}</div>`});
+  if(s.seed.length) L.push({c:'seed', h:`<div class="yr-kicker">Ending the year</div><div class="yr-title">Number 1 seed</div><div class="yr-hero yr-gold">${esc(s.seed[0].name)}</div>${podium(s.seed,r=>r.seed,' avg')}`});
+  L.push({c:'outro', h:`<div class="yr-kicker">That’s a wrap</div><div class="yr-big yr-end">${Date.now()<new Date('2026-12-27T00:00:00+11:00').getTime()?'Merry<br>Christmas':'Happy<br>New Year'}</div><div class="yr-sub">See you in the gulag in ${YR_YEAR+1}</div><button class="btn sm yr-replay" data-yr="replay">Watch again</button>`});
+  return L;
+}
+function yrHTML(){
+  const L=yrSlides(); yrIdx=Math.min(yrIdx,L.length-1); const sl=L[yrIdx];
+  return `<section class="yr" id="yr" aria-label="${YR_YEAR} year in review"><div class="yr-prog">${L.map((_,i)=>`<i class="${i<yrIdx?'done':i===yrIdx?'now':''}"><b></b></i>`).join('')}</div>
+    <div class="yr-slide yr-${sl.c}" data-yr="tap">${sl.h}</div><div class="yr-dots"></div></section>`;
+}
+function yrCount(root){ root.querySelectorAll('.yr-num').forEach(el=>{ const to=+el.dataset.count, dec=+el.dataset.dec||0, t0=performance.now(), dur=1100, delay=(parseFloat(getComputedStyle(el.closest('[style*="--d"]')||el).getPropertyValue('--d'))||0.3)*1000;
+  const step=t=>{ const k=Math.min(1,Math.max(0,(t-t0-delay)/dur)), e=1-Math.pow(1-k,3); el.textContent=(to*e).toFixed(dec).replace(/\B(?=(\d{3})+(?!\d))/g,','); if(k<1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
+function yrShow(i){ const el=document.getElementById('yr'); yrIdx=Math.max(0,i); yrT0=performance.now(); if(!el) return; el.outerHTML=yrHTML(); const n=document.getElementById('yr'); yrCount(n); yrBar(); }
+function yrBar(){ const b=document.querySelector('#yr .yr-prog i.now b'); if(b) b.style.width=Math.min(100,(performance.now()-yrT0)/YR_MS*100)+'%'; }
+function yrMount(){ const el=document.getElementById('yr'); if(!el){ if(yrTimer){ clearInterval(yrTimer); yrTimer=null; } return; }
+  if(!yrTimer) yrT0=performance.now(); yrCount(el); yrBar();
+  if(!yrTimer) yrTimer=setInterval(()=>{ const n=document.getElementById('yr'); if(!n){ clearInterval(yrTimer); yrTimer=null; return; }
+    if(yrPaused||document.hidden){ yrT0+=100; return; } const last=yrSlides().length-1;
+    if(yrIdx<last && performance.now()-yrT0>=YR_MS) yrShow(yrIdx+1); else yrBar(); },100); }
+document.addEventListener('click', e=>{ const t=e.target.closest('[data-yr]'); if(!t) return;
+  if(t.dataset.yr==='replay'){ e.stopPropagation(); yrShow(0); return; }
+  const r=t.getBoundingClientRect(), last=yrSlides().length-1; if(e.clientX < r.left+r.width*0.3) yrShow(yrIdx-1); else if(yrIdx<last) yrShow(yrIdx+1); });
+['pointerdown','pointerup','pointercancel','pointerleave'].forEach(ev=>document.addEventListener(ev, e=>{ if(e.target.closest && e.target.closest('#yr')) yrPaused = ev==='pointerdown'; else if(ev!=='pointerdown') yrPaused=false; }));
+
+const annOn = () => !!activeAnn() || reviewOn();
 function annView(){
-  const a=activeAnn(); if(!a) return seedView();
+  const a=activeAnn(); if(!a) return reviewOn() ? yrHTML() : seedView();
   const ps=a.players||[], left=Math.max(0,(a.max||0)-ps.length);
-  return `<article class="ann">
+  return `${reviewOn()?yrHTML():''}<article class="ann">
     <div class="ann-top"><span class="ann-eyebrow">Next game · ${esc(annWhen(a))}</span><h2 class="ann-title">${esc(a.title||'Padel')}</h2>${a.headline?`<p class="ann-head">${esc(a.headline)}</p>`:''}</div>
     <div class="ann-facts"><div><span>Venue</span><b>${esc(VENUES[a.venue]?VENUES[a.venue].name:a.venue||'TBC')}</b></div><div><span>Courts</span><b>${a.courts||'–'}</b></div><div><span>Time</span><b>${esc(a.time||'')}</b></div><div><span>Players</span><b>${ps.length}${a.max?` / ${a.max}`:''}</b></div></div>
     ${a.max?`<p class="ann-spots${left?'':' full'}">${left?`${left} spot${left>1?'s':''} left`:'Full'}</p>`:''}
@@ -1258,7 +1405,7 @@ function saveAnn(){
   annDraft=null; annEditId=null; lmMsg.ann=null; render();
 }
 // keep the Announcement tab in step with the clock while the page is open
-setInterval(()=>{ const has=!!activeAnn(); if(tab==='ann' && !has){ tab='seed'; render(); } else { const b=document.querySelector('nav [data-tab="ann"]'); if(b && b.hidden===has) render(); } }, 30000);
+setInterval(()=>{ const has=annOn(); if(tab==='ann' && !has){ tab='seed'; render(); } else { const b=document.querySelector('nav [data-tab="ann"]'); if(b && b.hidden===has) render(); } }, 30000);
 
 /* ---------- setup: swap two spots by dragging a number, or tapping two numbers ---------- */
 let swapSel=null;
@@ -1480,7 +1627,7 @@ const AUTH_ERR = {'auth/invalid-credential':'That email and password don’t mat
 function lockView(){ return `<h2>Tonight</h2><div class="banner">No night is running right now. A ref or the league manager sets up the night.</div>${refForm()}`; }
 function bgVideo(){
   // Seeding shows the smash cartoon; Announcement shows the debt collector
-  const show = tab==='seed' || tab==='ann', box=document.querySelector('#bgvid');
+  const show = tab==='seed' || (tab==='ann' && !reviewOn()), box=document.querySelector('#bgvid');
   document.body.classList.toggle('bgvid', show); if(!box) return;
   box.classList.toggle('tall', tab==='ann');
   // iPhones block autoplay in Low Power Mode; if that happens, a play button shows and the first tap anywhere starts it
@@ -1492,7 +1639,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden) document
 ['touchend','click'].forEach(ev=>document.addEventListener(ev, ()=>{ const b=document.querySelector('#bgvid'); if(b && b.classList.contains('needs-tap')) bgVideo(); }, {passive:true}));
 function render(){
   refreshSeeds(); refreshLive();
-  { const has=!!activeAnn(), b=document.querySelector('nav [data-tab="ann"]'); if(b) b.hidden=!has; if(!has && tab==='ann') tab='seed'; if(has && !userPickedTab && tab==='seed') tab='ann'; }
+  { const has=annOn(), b=document.querySelector('nav [data-tab="ann"]'); if(b) b.hidden=!has; if(!has && tab==='ann') tab='seed'; if(has && !userPickedTab && tab==='seed') tab='ann'; }
   const v = night.phase==='live' ? night.venue : night.setup.venue;
   document.documentElement.dataset.venue = tab==='night' && v ? v : (night.phase==='live' && night.venue) ? night.venue : 'recess';
   const shown = (tab==='night' && v) || (night.phase==='live' && night.venue);
@@ -1500,6 +1647,7 @@ function render(){
   document.querySelectorAll('nav button').forEach(b=> b.setAttribute('aria-selected', b.dataset.tab===tab));
   bgVideo();
   $('#main').innerHTML = tab==='night' ? (night.phase==='live' ? (ref ? `<div class="live-drag">${liveView(false)}</div>` : liveView(true)) : ref ? setupView() : lockView()) : tab==='seed' ? seedView() : tab==='ann' ? annView() : tab==='lm' ? lmView() : tab==='acct' ? acctView() : historyView();
+  yrMount();
 }
 const pts = n => `<span class="pts">${n}</span>`;
 function rankTable(rows, opts={}){
