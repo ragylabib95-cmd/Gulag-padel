@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="gp-build" content="20261223233143">
+<meta name="gp-build" content="20261223233531">
 <meta name="description" content="Gulag Padel: tiered-court padel nights in Melbourne. Live courts, seeding and history.">
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -860,9 +860,9 @@ function history(){ // chronological replay of every saved night
   const elo={}; const out=nights.slice().sort((a,b)=> a.date<b.date?-1:1).map(nt=>{ const before={...elo}; return {nt, before, st:playGames(nt.games||[], elo, null, nt.excused)}; });
   return {elo, nights:out};
 }
-// Seeding: the average of a player's points over their last SEED_NIGHTS nights played this season.
-// Players with fewer nights than that are on the ladder but not seeded yet.
-const SEED_NIGHTS=3;
+// Seeding: the average of a player's best SEED_BEST nights out of their last SEED_WINDOW nights played this season.
+// Players with fewer than SEED_MIN nights are on the ladder but not seeded yet.
+const SEED_NIGHTS=3, SEED_WINDOW=5, SEED_BEST=4, SEED_MIN=4; // seed = average of the best 4 of your last 5 nights; need 4 nights to be seeded
 function seeding(season, before, perGame, nightsN){
   const N = nightsN || SEED_NIGHTS;
   season = season || currentSeason();
@@ -876,7 +876,8 @@ function seeding(season, before, perGame, nightsN){
     Object.values(st).forEach(r=>{ const x=s[r.name]=s[r.name]||blank(r.name);
       x.w+=r.w; x.g+=r.g; x.gw+=r.gw||0; x.gl+=r.gl||0; if(r.g){ x.np.push(r.pts); x.ng=(x.ng||[]).concat(r.g); x.n++; } });
   });
-  Object.values(s).forEach(x=>{ const last=x.np.slice(-N), lg=(x.ng||[]).slice(-N).reduce((a,b)=>a+b,0); x.seed = !last.length ? 0 : perGame ? (lg?last.reduce((a,b)=>a+b,0)/lg:0) : last.reduce((a,b)=>a+b,0)/last.length; delete x.ng; x.seeded = x.n>=N; delete x.np; });
+  Object.values(s).forEach(x=>{ const last=x.np.slice(-N), lg=(x.ng||[]).slice(-N).reduce((a,b)=>a+b,0); const best=x.np.slice(-SEED_WINDOW).sort((a,b)=>b-a).slice(0,SEED_BEST);
+    x.seed = !last.length ? 0 : !perGame&&!nightsN ? best.reduce((a,b)=>a+b,0)/best.length : perGame ? (lg?last.reduce((a,b)=>a+b,0)/lg:0) : last.reduce((a,b)=>a+b,0)/last.length; delete x.ng; x.seeded = x.n>=(nightsN||SEED_MIN); delete x.np; });
   // manual point adjustments from LM Tools count in full in the season they were made
   (settings.adjust||[]).forEach(a=>{ if((season.start && a.at<season.start) || (season.end && a.at>=season.end) || (before && a.at>=before)) return;
     const x=s[a.name]=s[a.name]||{name:a.name,seed:0,n:0,w:0,g:0,gw:0,gl:0,seeded:false}; x.seed+=a.pts; x.adj=(x.adj||0)+a.pts; });
@@ -2063,7 +2064,7 @@ function profileView(p){
   const who=(e,f)=>e?`${esc(e[0])}<small>${f(e[1])}</small>`:'–';
   return `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><button class="btn sm" id="prof-back">← Seeding</button></div>
   <h2 class="pf-name">${esc(p)}${isInactive(p)?' <span class="muted" style="font-size:.5em">(inactive)</span>':''}</h2>
-  <p class="muted pf-sub">${pos>=0?`Seed #${pos+1} · averaging ${pts(me.seed)} over the last ${SEED_NIGHTS} nights`:`Not seeded yet (${me.n||0} of ${SEED_NIGHTS} nights)`} · Rating ${Math.round(rate(H.elo,p))}${peak>1000?` (peak ${Math.round(peak)})`:''}</p>
+  <p class="muted pf-sub">${pos>=0?`Seed #${pos+1} · averaging ${pts(me.seed)} (best ${SEED_BEST} of last ${SEED_WINDOW} nights)`:`Not seeded yet (${me.n||0} of ${SEED_MIN} nights)`} · Rating ${Math.round(rate(H.elo,p))}${peak>1000?` (peak ${Math.round(peak)})`:''}</p>
   ${tot.g?`<div class="pf-grid">
     ${stat('Nights',tot.n)}${stat('Matches',`${tot.w}–${tot.g-tot.w}`,pct(tot.w,tot.g)+' won')}${stat('Games',`${tot.gw}–${tot.gl}`,pct(tot.gw,tot.gw+tot.gl)+' won')}
     ${stat('Points',tot.pts,(tot.pts/tot.g).toFixed(1)+' per match')}${stat('This season',LS.ppg?LS.ppg.toFixed(1):'–','pts per match')}${stat('Best night',bestNight?bestNight.pts:'–',bestNight?new Date(bestNight.date).toLocaleDateString(undefined,{day:'numeric',month:'short'}):'')}
@@ -2118,16 +2119,16 @@ function seedView(){
   if(K!=='name'){ order(t,K,-1).filter(r=>okFor(r,K)).forEach((r,i)=>nowRank[r.name]=i+1);
     if(seasonNights.length>1){ const prev=enrich(seeding(null,lastN).filter(r=>r.g||(roster.includes(r.name)&&!isInactive(r.name))),lastN);
       order(prev,K,-1).filter(r=>okFor(r,K)).forEach((r,i)=>prevRank[r.name]=i+1); } }
-  const COLS=[['seed','Seed avg','Average points over the last '+SEED_NIGHTS+' nights played. The official ladder; you need '+SEED_NIGHTS+' nights to be seeded.'],['ppg','Pts/game','Seed points per game played. Playing more doesn’t add up; playing better does.'],
+  const COLS=[['seed','Seed avg','Average of your best '+SEED_BEST+' nights out of your last '+SEED_WINDOW+' played. The official ladder; you need '+SEED_MIN+' nights to be seeded.'],['ppg','Pts/game','Seed points per game played. Playing more doesn’t add up; playing better does.'],
     ['best','Best 5','Best 5 nights, each scored per game (scaled to an average night of '+avgG.toFixed(1)+' games).'],['rating','Rating','Skill rating: up for beating stronger pairs, down for losing.'],
     ['winp','Win %','Share of matches won this season.'],['wl','W–L','Matches won and lost this season.'],['gwl','Games W–L','Mini games won and lost this season (a 3–1 win is 3 won, 1 lost), sorted by the difference.'],['gwp','Games %','Share of mini games won this season.'],['n','Nights','Nights played this season.']];
   const th=([k,l,tip])=>`<th class="n"><button class="sorth${K===k?' on':''}" data-sort="${k}" title="${esc(tip)}">${l}${K===k?(seedSort.dir<0?' ▼':' ▲'):''}</button></th>`;
   const cell=(k,r)=>{ const dim=!ok(r)&&K===k?' dim':'', on=K===k?' on':'';
-    const v= k==='seed'?(r.seeded?pts(r.seed):`<span class="unseed">${r.n?r.seed:'–'} <small>${r.n}/${SEED_NIGHTS}</small></span>`) : k==='ppg'?(r.counted?r.ppg.toFixed(1):'–') : k==='best'?(r.counted?Math.round(r.best):'–') : k==='rating'?r.rating : k==='winp'?(r.g?Math.round(r.winp*100)+'%':'–') : k==='wl'?`${r.w}–${r.g-r.w}` : k==='gwp'?(r.g?Math.round(r.gwp*100)+'%':'–') : k==='gwl'?(r.g?`${r.gw||0}–${r.gl||0}`:'–') : r.n;
+    const v= k==='seed'?(r.seeded?pts(r.seed):`<span class="unseed">${r.n?r.seed:'–'} <small>${r.n}/${SEED_MIN}</small></span>`) : k==='ppg'?(r.counted?r.ppg.toFixed(1):'–') : k==='best'?(r.counted?Math.round(r.best):'–') : k==='rating'?r.rating : k==='winp'?(r.g?Math.round(r.winp*100)+'%':'–') : k==='wl'?`${r.w}–${r.g-r.w}` : k==='gwp'?(r.g?Math.round(r.gwp*100)+'%':'–') : k==='gwl'?(r.g?`${r.gw||0}–${r.gl||0}`:'–') : r.n;
     return `<td class="n${on}${dim}">${v}</td>`; };
   const expl=Object.fromEntries(COLS.map(c=>[c[0],c[2]]));
   let pos=0;
-  return `<h2>Seeding</h2>${refBar()}${sel}<p class="muted">${past.length?`${esc(cs.name)}. `:''}${K==='seed'?`Ranked by your average points over your last ${SEED_NIGHTS} nights played. You need ${SEED_NIGHTS} nights this season to be seeded; until then you’re on the ladder without a rank (the small number shows nights so far). Beating a stronger team earns up to ${S('upset')} bonus points.`:`Sorted by <b>${esc(COLS.find(c=>c[0]===K)?COLS.find(c=>c[0]===K)[1]:'name')}</b>. ${esc(expl[K]||'')} <button class="linkbtn" data-sort="seed">Back to seed points</button>`} Tap a column heading to sort by it${seasonNights.length>1&&K!=='name'?'; arrows show the change since last week in that column':''}.</p>
+  return `<h2>Seeding</h2>${refBar()}${sel}<p class="muted">${past.length?`${esc(cs.name)}. `:''}${K==='seed'?`Ranked by your average points from your best ${SEED_BEST} nights out of your last ${SEED_WINDOW} played, so one off night won’t sink you. You need ${SEED_MIN} nights this season to be seeded; until then you’re on the ladder without a rank (the small number shows nights so far). Beating a stronger team earns up to ${S('upset')} bonus points.`:`Sorted by <b>${esc(COLS.find(c=>c[0]===K)?COLS.find(c=>c[0]===K)[1]:'name')}</b>. ${esc(expl[K]||'')} <button class="linkbtn" data-sort="seed">Back to seed points</button>`} Tap a column heading to sort by it${seasonNights.length>1&&K!=='name'?'; arrows show the change since last week in that column':''}.</p>
   <div class="tablewrap ladder-wrap"><table class="ladder"><thead><tr><th class="stick0"></th>${K!=='name'?'<th class="mvh" title="Change since last week">+/–</th>':''}<th class="stick1"><button class="sorth${K==='name'?' on':''}" data-sort="name">Player${K==='name'?(seedSort.dir<0?' ▼':' ▲'):''}</button></th>${COLS.map(th).join('')}<th></th></tr></thead><tbody>
   ${rows.map(r=>{ const ranked=ok(r), n=ranked?++pos:null; const split='';
     return `${split}<tr class="${n===1&&K==='seed'?'top':''}${!ranked?' unranked':''}"><td class="rank stick0">${n||'–'}</td>${K!=='name'?`<td class="mvc">${ranked?moveCell(r.name,nowRank[r.name]):''}</td>`:''}<td class="stick1">${renaming===r.name?`<form class="rename" id="renameform"><input id="rename-in" value="${esc(r.name)}" autocomplete="off" aria-label="New name for ${esc(r.name)}"><button class="btn sm primary" type="submit">Save</button><button class="btn sm" type="button" id="rename-no">Cancel</button>${renameErr?`<span class="err-text">${esc(renameErr)}</span>`:''}</form>`:`${editNames?`<span class="pname">${esc(r.name)}</span>`:`<button class="pname plink" data-prof="${esc(r.name)}">${esc(r.name)}</button>`}${editNames?`<button class="edit-n" data-ren="${esc(r.name)}" aria-label="Edit ${esc(r.name)}’s name">Rename</button>`:''}`}</td>${COLS.map(c=>cell(c[0],r)).join('')}<td></td></tr>`; }).join('')}
