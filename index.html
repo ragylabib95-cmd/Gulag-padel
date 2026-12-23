@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="gp-build" content="20261223233531">
+<meta name="gp-build" content="20261223234014">
 <meta name="description" content="Gulag Padel: tiered-court padel nights in Melbourne. Live courts, seeding and history.">
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -862,7 +862,7 @@ function history(){ // chronological replay of every saved night
 }
 // Seeding: the average of a player's best SEED_BEST nights out of their last SEED_WINDOW nights played this season.
 // Players with fewer than SEED_MIN nights are on the ladder but not seeded yet.
-const SEED_NIGHTS=3, SEED_WINDOW=5, SEED_BEST=4, SEED_MIN=4; // seed = average of the best 4 of your last 5 nights; need 4 nights to be seeded
+const SEED_NIGHTS=3, SEED_WINDOW=5, SEED_BEST=3, SEED_MIN=3; // seed = average of the best 3 of your last 5 nights; need 3 nights to be seeded
 function seeding(season, before, perGame, nightsN){
   const N = nightsN || SEED_NIGHTS;
   season = season || currentSeason();
